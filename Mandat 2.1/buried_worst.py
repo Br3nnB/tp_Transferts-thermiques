@@ -1,16 +1,26 @@
 """
-Buried pipe - worst case
+Buried pipe - worst case, damaged insulation
 
-Same model as buried_ideal.py but with bad conditions, to see how close
-the water gets to freezing.
+Same as buried.py but 10 % of the insulation is damaged (crushed, cracked
+or soaked). At those spots there is no foam left, so the soil touches the
+pipe and the heat goes straight from the pipe to the soil.
 
-Conditions:
-- only 25 mm of PUR, k = 0.04 W/m.K (old / wet / damaged foam)
-- only 1 m of soil on top of the insulation
+90 % of the circumference still has PUR and 10 % is filled with soil.
+The two are in parallel:
+
+  1/R_ins = 0.9/R_good + 0.1/R_damaged
+
+  R_good    = ln(D_ins/OD) / (2*pi*k_PUR)    (foam)
+  R_damaged = ln(D_ins/OD) / (2*pi*k_soil)   (soil instead of foam)
+
+This is pessimistic because in real life the heat also spreads sideways
+around the damaged spots.
+
+- 25 mm of PUR, k = 0.025 W/m.K, 10 % damaged
+- 1 m of soil on top of the insulation
 - raw water at 0.5 °C, heated to 3 °C by the oil boiler (80 %, mazout)
 - flow 950 m3/day
-- -35 °C at the ground surface (only ~0.5 % of the hours in the Puvirnituq
-  data are colder than that)
+- -35 °C at the ground surface
 """
 
 import numpy as np
@@ -18,144 +28,88 @@ import matplotlib.pyplot as plt
 
 # ---------------- Inputs ----------------
 
-# Pipe (wall thickness is calculated from OD and ID)
-L = 5300.0                 # Pipe length [m]
-OD = 0.168                 # HDPE outside diameter [m]
-ID = 0.14173               # HDPE inside diameter [m]
+L = 5300.0          # pipe length [m]
+OD = 0.168          # HDPE outside diameter [m]
+ID = 0.14173        # HDPE inside diameter [m]
+t_ins = 0.025       # PUR thickness [m]
+cover = 1.0         # soil above the top of the insulation [m]
+damaged = 0.10      # part of the insulation that is damaged
+flow = 950.0        # [m3/day]
 
-# Insulation and burial
-t_insulation = 0.025      # PUR insulation thickness [m]
-cover = 1                # Soil above the top of the insulation [m]
+T_source = 0.5      # raw water before the boiler [°C]
+T_in = 3.0          # water after the boiler = pipe inlet [°C]
+T_out_min = 0.5     # lowest outlet temperature we accept [°C]
+T_air = -35.0       # ground surface temperature [°C]
 
-# Flow
-flow_m3_day = 950.0        # Volumetric flow [m^3/day]
-flow_fraction = 1.0        # 1.0 = 100%, 0.1 = 10%, etc.
+eta_boiler = 0.80   # boiler efficiency
+HHV_oil = 38.68e6   # heating value of mazout [J/L]
 
-# Temperatures
-T_source_C = 0.5           # Raw water before the boiler [°C]
-T_in_C = 3.0               # Water after the boiler, so pipe inlet [°C]
-T_out_min_C = 0.5          # Lowest outlet temperature we accept [°C]
-T_air_C = -35              # Ground surface (air) temperature [°C]
+# water at about 280 K
+rho = 1000.0        # [kg/m3]
+mu = 0.001422       # [Pa.s]
+cp = 4200.0         # [J/kg.K]
+k_water = 0.575     # [W/m.K]
 
-# Oil boiler (mazout)
-eta_boiler = 0.80          # Boiler efficiency [-]
-HHV_oil = 38.68e6          # Heating value of mazout [J/L]
+k_HDPE = 0.39       # [W/m.K]
+k_PUR = 0.025       # because installed in 2025 [W/m.K]
+k_soil = 1.50       # [W/m.K]
 
-# Water properties at about 280 K
-rho_water = 999.9          # Density [kg/m^3]
-mu_water = 0.001422        # Dynamic viscosity [Pa.s]
-cp_water = 4200.0          # Specific heat [J/(kg.K)]
-k_water = 0.575            # Thermal conductivity [W/(m.K)]
+# ---------------- Calculations ----------------
 
-# Conductivities
-k_HDPE = 0.39              # [W/(m.K)]
-k_PUR = 0.04              # [W/(m.K)]
-k_soil = 1.50              # [W/(m.K)]
+D_ins = OD + 2 * t_ins      # outside diameter of the insulation [m]
+z = cover + D_ins / 2       # depth of the pipe center [m]
 
-N_points = 300             # Number of points for the graph
-
-# ---------------- Geometry ----------------
-
-if ID >= OD:
-    raise ValueError("ID must be smaller than OD.")
-t_pipe = (OD - ID) / 2.0
-
-D_pipe_outer = OD
-D_inner = ID
-
-r_inner = D_inner / 2.0
-r_pipe_outer = D_pipe_outer / 2.0
-r_ins_outer = r_pipe_outer + t_insulation
-D_ins_outer = 2.0 * r_ins_outer
-
-# Depth of the pipe center (cover is measured to the top of the insulation)
-z_center = cover + r_ins_outer
-
-# ---------------- Inside convection (Dittus-Boelter) ----------------
-
-Vdot = (flow_m3_day / 86400.0) * flow_fraction
-mdot = rho_water * Vdot
-velocity = Vdot / (np.pi * D_inner**2 / 4.0)
-
-Re = rho_water * velocity * D_inner / mu_water
-Pr = mu_water * cp_water / k_water
-
-if Re <= 10000:
-    raise ValueError(f"Re = {Re:.0f} <= 10,000: Dittus-Boelter not valid.")
-
-# n = 0.3 because the water is cooling down
+# inside convection, Dittus-Boelter (n = 0.3 because the water cools down)
+mdot = rho * flow / 86400
+V = (flow / 86400) / (np.pi * ID**2 / 4)
+Re = rho * V * ID / mu
+Pr = mu * cp / k_water
 Nu = 0.023 * Re**0.8 * Pr**0.3
-h_i = Nu * k_water / D_inner
+h_i = Nu * k_water / ID
 
-# ---------------- Resistances per meter [K.m/W] ----------------
+# resistances per meter of pipe [K.m/W]
+R_conv = 1 / (h_i * np.pi * ID)
+R_HDPE = np.log(OD / ID) / (2 * np.pi * k_HDPE)
 
-Rconv_prime = 1.0 / (h_i * np.pi * D_inner)
-R_HDPE_prime = np.log(r_pipe_outer / r_inner) / (2.0 * np.pi * k_HDPE)
-R_PUR_prime = np.log(r_ins_outer / r_pipe_outer) / (2.0 * np.pi * k_PUR)
+# insulation: good foam in parallel with the damaged part
+R_good = np.log(D_ins / OD) / (2 * np.pi * k_PUR)
+R_damaged = np.log(D_ins / OD) / (2 * np.pi * k_soil)
+R_PUR = 1 / ((1 - damaged) / R_good + damaged / R_damaged)
 
-# Soil: shape factor of a buried horizontal cylinder, z > 3D/2
-# S = 2*pi*L / ln(4z/D) and R = 1/(S*k)
-S_soil = 2.0 * np.pi * L / np.log(4.0 * z_center / D_ins_outer)
-R_soil = 1.0 / (S_soil * k_soil)
-R_soil_prime = R_soil * L          # back to per meter
+# soil: shape factor of a buried cylinder (z > 3D/2), R = 1/(S*k)
+S = 2 * np.pi * L / np.log(4 * z / D_ins)
+R_soil = 1 / (S * k_soil) * L    # times L to get it per meter
 
-R_total_prime = Rconv_prime + R_HDPE_prime + R_PUR_prime + R_soil_prime
+R_total = R_conv + R_HDPE + R_PUR + R_soil
 
-# ---------------- Water temperature along the pipe ----------------
+# water temperature along the pipe
+x = np.linspace(0, L, 300)
+T = T_air + (T_in - T_air) * np.exp(-x / (mdot * cp * R_total))
 
-# T(x) = T_env + (T_in - T_env) * exp(-x / (mdot*cp*R'))
-x = np.linspace(0.0, L, N_points)
-T_water_C = T_air_C + (T_in_C - T_air_C) * np.exp(
-    -x / (mdot * cp_water * R_total_prime)
-)
+# boiler
+Q_boiler = mdot * cp * (T_in - T_source)             # [W]
+fuel = Q_boiler / (eta_boiler * HHV_oil) * 3600      # [L/h]
 
-# ---------------- Oil boiler ----------------
-
-# Power to heat the water from T_source to T_in
-Q_boiler = mdot * cp_water * max(T_in_C - T_source_C, 0.0)
-fuel_L_per_h = Q_boiler / (eta_boiler * HHV_oil) * 3600.0   # mazout [L/h]
-
-# What T_in do we really need to get T_out_min at the end?
-# Same equation as above, solved for T_in
-NTU = L / (mdot * cp_water * R_total_prime)
-T_in_needed_C = T_air_C + (T_out_min_C - T_air_C) * np.exp(NTU)
-Q_boiler_needed = mdot * cp_water * max(T_in_needed_C - T_source_C, 0.0)
+# T_in needed to get T_out_min at the end (same equation, solved for T_in)
+T_in_needed = T_air + (T_out_min - T_air) * np.exp(L / (mdot * cp * R_total))
+Q_needed = max(mdot * cp * (T_in_needed - T_source), 0)
 
 # ---------------- Results ----------------
 
-print(f"OD / ID / thickness     = {OD*1000:.2f} / {ID*1000:.2f} / {t_pipe*1000:.2f} mm")
-print(f"Velocity                = {velocity:.4f} m/s")
-print(f"Mass flow               = {mdot:.4f} kg/s")
-print(f"Reynolds                = {Re:,.0f}")
-print(f"Prandtl                 = {Pr:.3f}")
-print(f"Nusselt                 = {Nu:.2f}")
-print(f"h_i                     = {h_i:.2f} W/(m^2.K)")
-print(f"k_water / HDPE / PUR / soil = {k_water} / {k_HDPE} / {k_PUR} / {k_soil} W/(m.K)")
-print(f"Soil shape factor S     = {S_soil:,.1f} m")
-print(f"Soil R = 1/(S*k)        = {R_soil:.3e} K/W")
-print("Resistances per unit length [K.m/W]:")
-print(f"  Convection            = {Rconv_prime:.5f}")
-print(f"  HDPE                  = {R_HDPE_prime:.5f}")
-print(f"  PU Insulation         = {R_PUR_prime:.5f}")
-print(f"  Soil                  = {R_soil_prime:.5f}")
-print(f"  Total                 = {R_total_prime:.5f}")
-print(f"Outlet temperature      = {T_water_C[-1]:.3f} °C")
-print("Oil boiler (mazout):")
-print(f"  Water heated          = {T_source_C:.2f} -> {T_in_C:.2f} °C")
-print(f"  Boiler heat output    = {Q_boiler/1000:.1f} kW")
-print(f"  Fuel consumption      = {fuel_L_per_h:.2f} L/h  (efficiency {eta_boiler:.0%})")
-print(f"  T_in needed for T_out >= {T_out_min_C} °C : {T_in_needed_C:.2f} °C"
-      f"  ->  {Q_boiler_needed/1000:.1f} kW")
+print(f"Re = {Re:.0f}   Pr = {Pr:.2f}   Nu = {Nu:.1f}   h_i = {h_i:.0f} W/m2.K")
+print(f"k: water {k_water}, HDPE {k_HDPE}, PUR {k_PUR}, soil {k_soil} W/m.K")
+print(f"S = {S:.0f} m")
+print(f"PUR: {R_good:.4f} K.m/W intact -> {R_PUR:.4f} K.m/W with {damaged:.0%} damaged")
+print(f"R [K.m/W]: conv {R_conv:.4f}, HDPE {R_HDPE:.4f}, PUR {R_PUR:.4f}, soil {R_soil:.4f}, total {R_total:.4f}")
+print(f"Outlet temperature: {T[-1]:.2f} °C")
+print(f"Boiler: {Q_boiler/1000:.1f} kW, {fuel:.1f} L/h of mazout")
+print(f"T_in needed for {T_out_min} °C at the outlet: {T_in_needed:.2f} °C ({Q_needed/1000:.1f} kW)")
 
-# ---------------- Graph ----------------
-
-plt.figure()
-plt.plot(x / 1000.0, T_water_C, label="Water temperature")
-plt.axhline(0.0, linestyle=":", label="Freezing point")
+plt.plot(x / 1000, T, label="Water")
+plt.axhline(0, linestyle=":", label="Freezing point")
 plt.xlabel("Distance along pipe [km]")
 plt.ylabel("Temperature [°C]")
-plt.title("Water temperature along the pipeline")
-plt.grid(True)
+plt.title(f"Buried pipe - {damaged:.0%} of the insulation damaged")
+plt.grid()
 plt.legend()
-plt.tight_layout()
 plt.show()

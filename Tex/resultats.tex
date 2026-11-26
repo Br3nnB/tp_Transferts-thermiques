@@ -1,0 +1,157 @@
+%**************************************************************************************
+%   Chapitre "Résultats"
+%   Une \section par mandat. Chaque mandat met son contenu dans son propre fichier
+%   (ex. Mandat 2.1/resultats_21.tex) et l'inclut ici avec \input.
+%   Niveaux : \section = mandat, \subsection = partie, \subsubsection = étape.
+%   Préfixer les labels par le mandat (tab:m22_..., eq:m22_...) pour éviter les doublons.
+%**************************************************************************************
+\chapter{Résultats}
+\label{ch:resultats}
+
+
+% =====================================================================================
+\section{Mandat 2.1 : puissance thermique requise et chaleur utilisée annuellement}
+\label{sec:mandat21}
+% =====================================================================================
+
+\input{"Mandat 2.1/resultats_21"}
+
+
+% =====================================================================================
+\section{Mandat 2.2 : fenêtre d'intervention en cas de défaillance}  % TODO : confirmer le numéro et le titre du mandat
+\label{sec:mandat22}
+% =====================================================================================
+
+On cherche le temps \emph{minimal} dont dispose l'équipe de maintenance avant
+le gel complet de la conduite. Trois scénarios de défaillance sont étudiés
+(tableau~\ref{tab:m22_scenarios}). Afin d'obtenir une estimation conservatrice, tous
+les cas sont évalués dans les pires conditions possibles : la défaillance survient
+par grand froid ($T_s = \vide~\si{\celsius}$) au point le plus froid de la conduite
+($T_0 = \vide~\si{\celsius}$).
+
+% On néglige également la capacité thermique du sol, qui
+% retarderait en réalité le refroidissement.
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de défaillance étudiés.}
+\label{tab:m22_scenarios}
+\begin{tabular}{@{}clc@{}}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Scénario} & \textbf{Sévérité} \\
+\midrule
+1 & Traçage thermique en panne, pompage maintenu       & Modérée \\
+2 & Chauffage de la station en panne, pompage maintenu & Modérée \\
+3 & Chauffage en panne et pompage arrêté               & Pire cas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{Scénario 1 : traçage thermique en panne, pompage maintenu}
+\label{sec:m22_s1}
+
+% Rédiger ici.
+
+
+\subsection{Scénario 2 : chauffage de la station en panne, pompage maintenu}
+\label{sec:m22_s2}
+
+% Rédiger ici.
+
+
+\subsection{Scénario 3 : chauffage en panne, débit qui diminue jusqu'à 0}
+\label{sec:m22_s3}
+
+D'après l'équation de $x_0$, le point où l'eau atteint \SI{0}{\celsius} est proportionnel
+au débit. Quand le débit diminue, la zone de gel remonte vers l'amont.
+
+\begin{table}[H]\centering\small
+\caption{Position du début du gel selon le débit.}
+\label{tab:m22_x0}
+\begin{tabular}{lccccc}
+\toprule
+Débit (\% du nominal) & 100 & 50 & 25 & 10 & 0 \\ \midrule
+$x_0$ (km) & \vide[1.1cm] & \vide[1.1cm] & \vide[1.1cm] & \vide[1.1cm] & 0 (toute la conduite) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+À débit nul, toute la conduite contient de l'eau stagnante. On utilise alors la méthode
+de la capacité globale (LCM). Lorsque le gel survient, il se déroule en deux phases :
+le refroidissement jusqu'à \SI{0}{\celsius}, puis la solidification.
+
+\subsubsection{Validité de la méthode LCM}
+
+On regroupe toutes les résistances entre l'eau et le milieu (paroi, isolant, gaine, sol ou
+air, rayonnement inclus) en un coefficient équivalent sur la surface mouillée $A_s = \pi D_i L$ :
+\begin{equation}
+h_{eq} = \frac{1}{R'_{ext}\,\pi D_i} = \vide~\si{\watt\per\square\metre\per\kelvin}
+\label{eq:m22_heq}
+\end{equation}
+Le nombre de Biot et la longueur caractéristique sont donnés par \man{chap.~5, p.~15} :
+\begin{equation}
+Bi = \frac{h_{eq}L_c}{k_{eau}},\qquad L_c = \frac{V}{A_s} = \frac{D_i}{4} = \vide~\si{\metre}
+\qquad\Rightarrow\qquad Bi = \vide \;\le\; 0{,}1
+\label{eq:m22_Bi}
+\end{equation}
+La température de l'eau peut donc être considérée comme uniforme et la méthode LCM est valide.
+
+\subsubsection{Phase 1 : refroidissement jusqu'à \SI{0}{\celsius}}
+
+La température de l'eau et le temps de refroidissement sont donnés par \man{chap.~5, p.~15} :
+\begin{equation}
+\frac{\theta}{\theta_i} = \frac{T - T_\infty}{T_i - T_\infty} = \exp\!\left(-\frac{hA_s}{\rho V c}\,t\right),
+\qquad
+t = \frac{\rho V c}{hA_s}\,\ln\!\left(\frac{\theta_i}{\theta}\right)
+\label{eq:m22_lcm}
+\end{equation}
+
+Pour un mètre de conduite, $\rho V c$ devient $C'$ (eau + paroi) et $hA_s$ devient
+$h_{eq}\pi D_i = 1/R'_{ext}$ :
+\begin{equation}
+C' = \rho_e c_e\frac{\pi D_i^2}{4} + \rho_t c_t\frac{\pi(D_o^2 - D_i^2)}{4} = \vide~\si{\joule\per\metre\per\kelvin}
+\label{eq:m22_C}
+\end{equation}
+\begin{equation}
+t_1 = R'_{ext}\,C'\,\ln\!\left(\frac{T_0 - T_\infty}{0 - T_\infty}\right) = \vide~\text{h}
+\label{eq:m22_t1}
+\end{equation}
+
+\subsubsection{Phase 2 : solidification à \SI{0}{\celsius}}
+\label{sec:m22_p2}
+
+La température reste à \SI{0}{\celsius} pendant que l'eau gèle. Par la conservation de
+l'énergie \man{chap.~1, p.~2} :
+\begin{equation}
+t_2 = \frac{Q'_{lat}}{q'} = \frac{\rho\,\frac{\pi D_i^2}{4}\,h_{sf}\;R'_{ext}}{0 - T_\infty} = \vide~\text{h}
+\label{eq:m22_t2}
+\end{equation}
+\begin{equation}
+t_{50\%} = t_1 + \tfrac{1}{2}t_2 = \vide~\text{h}
+\qquad
+t_{complet} = t_1 + t_2 = \vide~\text{jours}
+\label{eq:m22_tgel}
+\end{equation}
+
+
+\subsection{Synthèse et fenêtre d'intervention}
+\label{sec:m22_synthese}
+
+% Rédiger ici (inclure les résultats et la sensibilité).
+
+
+% =====================================================================================
+\section{Mandat 2.3 : titre à compléter}
+\label{sec:mandat23}
+% =====================================================================================
+
+% Rédiger ici, ou \input{"Mandat 2.3/resultats_23"}.
+
+
+% =====================================================================================
+\section{Mandat 2.4 : titre à compléter}
+\label{sec:mandat24}
+% =====================================================================================
+
+% Rédiger ici, ou \input{"Mandat 2.4/resultats_24"}.
