@@ -10,10 +10,13 @@ the pipe. One calculation per day of weather data.
    - buried: ground temperature at the pipe depth. The soil smooths out and
      delays the air temperature changes (Kusuda formula):
        T_ground = T_mean - A*exp(-z/d)*cos(2*pi*(day - day_coldest)/365 - z/d)
-2. T_in needed so the outlet stays at T_out_min (same as in the other files)
-3. Heat needed = mdot*cp*(T_in_needed - T_source). If there is heat tracing,
-   it gives what it can and the boiler does the rest.
-4. Mazout = boiler heat / (efficiency * heating value)
+2. Heat needed each day, two ways to heat (same as in the other files):
+   - boiler only: T_in needed so the outlet stays at T_out_min,
+       Q = mdot*cp*(T_in_needed - T_source)
+   - tracing only (no boiler): the cable is on a thermostat and keeps the
+     water at T_out_min the whole way, q' = (T_out_min - T_env) / R'_out
+3. Mazout = boiler heat / (boiler efficiency * heating value)
+   Diesel at the plant = tracing heat / (plant efficiency * heating value)
 """
 
 import numpy as np
@@ -53,13 +56,13 @@ alpha_soil = 1e-6   # soil thermal diffusivity [m2/s]
 
 # same values as in the other files
 configs = [
-    # name,          type,     t_ins, k_PUR, cover, q_trace, damaged
-    ("buried_ideal", "buried", 0.025, 0.018, 3.0, 0,  0.0),
-    ("buried",       "buried", 0.025, 0.025, 1.0, 0,  0.0),
-    ("buried_worst", "buried", 0.025, 0.025, 1.0, 0,  0.1),
-    ("buried_trace", "buried", 0.025, 0.025, 1.0, 20, 0.0),
-    ("air",          "air",    0.025, 0.025, 0.0, 0,  0.0),
-    ("air_trace",    "air",    0.025, 0.025, 0.0, 10, 0.0),
+    # name,          type,     t_ins, k_PUR, cover, heating,  damaged
+    ("buried_ideal", "buried", 0.025, 0.018, 3.0, "boiler", 0.0),
+    ("buried",       "buried", 0.025, 0.025, 1.0, "boiler", 0.0),
+    ("buried_worst", "buried", 0.025, 0.025, 1.0, "boiler", 0.1),
+    ("buried_trace", "buried", 0.025, 0.025, 1.0, "trace",  0.0),
+    ("air",          "air",    0.025, 0.025, 0.0, "boiler", 0.0),
+    ("air_trace",    "air",    0.025, 0.025, 0.0, "trace",  0.0),
 ]
 
 # ---------------- Weather data (daily means) ----------------
@@ -102,7 +105,7 @@ hours = np.array([31, 28.25, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]) * 24
 summary = {}
 monthly_fuel = {}
 
-for name, kind, t_ins, k_PUR, cover, q_trace, damaged in configs:
+for name, kind, t_ins, k_PUR, cover, heating, damaged in configs:
     D_ins = OD + 2 * t_ins
 
     # insulation (good foam in parallel with the damaged part, if any)
@@ -112,23 +115,28 @@ for name, kind, t_ins, k_PUR, cover, q_trace, damaged in configs:
 
     if kind == "buried":
         z = cover + D_ins / 2
-        R_out = np.log(4 * z / D_ins) / (2 * np.pi * k_soil)     # 1/(S*k) per meter
+        R_ext = np.log(4 * z / D_ins) / (2 * np.pi * k_soil)     # 1/(S*k) per meter
         T_env = T_ground(z)
     else:
         Re_air = rho_air * wind * D_ins / mu_air
         Pr_air = mu_air * cp_air / k_air
         Nu_air = 0.3 + (0.62 * Re_air**0.5 * Pr_air**(1/3) / (1 + (0.4 / Pr_air)**(2/3))**0.25) \
             * (1 + (Re_air / 282000)**(5/8))**(4/5)
-        R_out = 1 / (Nu_air * k_air / D_ins * np.pi * D_ins)
+        R_ext = 1 / (Nu_air * k_air / D_ins * np.pi * D_ins)
         T_env = T_air
 
-    R_total = R_conv + R_HDPE + R_PUR + R_out
+    R_out = R_PUR + R_ext                   # cable to outside
+    R_total = R_conv + R_HDPE + R_out
 
-    # heat needed each day [W], tracing first then the boiler
-    T_in_needed = T_env + (T_out_min - T_env) * np.exp(L / (mdot * cp * R_total))
-    Q_needed = np.maximum(mdot * cp * (T_in_needed - T_source), 0)
-    Q_trace = np.minimum(Q_needed, q_trace * L)
-    Q_boiler = Q_needed - Q_trace
+    # heat needed each day [W]
+    if heating == "boiler":
+        T_in_needed = T_env + (T_out_min - T_env) * np.exp(L / (mdot * cp * R_total))
+        Q_boiler = np.maximum(mdot * cp * (T_in_needed - T_source), 0)
+        Q_trace = np.zeros_like(Q_boiler)
+    else:
+        Q_trace = np.maximum((T_out_min - T_env) / R_out, 0) * L
+        Q_boiler = np.zeros_like(Q_trace)
+    Q_needed = Q_boiler + Q_trace
 
     # typical year: average power of each month x hours in the month
     df = pd.DataFrame({"boiler": Q_boiler, "trace": Q_trace}, index=daily.index)
@@ -146,6 +154,7 @@ for name, kind, t_ins, k_PUR, cover, q_trace, damaged in configs:
         "Boiler [MWh/yr]": round(boiler_kWh.sum() / 1000, 1),
         "Tracing [MWh/yr]": round(trace_kWh.sum() / 1000, 1),
         "Peak power [kW]": round(Q_needed.max() / 1000, 1),
+        "Peak cable [W/m]": round(Q_trace.max() / L, 1),
         "Coldest T around pipe [°C]": round(T_env.min(), 1),
     }
 

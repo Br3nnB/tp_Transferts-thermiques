@@ -7,7 +7,8 @@ of the insulation (Churchill-Bernstein, cylinder in cross flow).
 
 - 25 mm of PUR, k = 0.025 W/m.K (same as buried.py, buried_trace.py and air_trace.py)
 - wind 5 m/s across the pipe
-- raw water at 0.5 °C, heated to 3 °C by the oil boiler (80 %, mazout)
+- raw water at 0.5 °C, heated by the oil boiler (80 %, mazout) just enough
+  for the water to leave the pipe at T_out_min
 - flow 950 m3/day
 - air at -35 °C
 - I neglect radiation to the sky
@@ -25,7 +26,6 @@ t_ins = 0.025       # PUR thickness [m]
 flow = 950.0        # [m3/day]
 
 T_source = 0.5      # raw water before the boiler [°C]
-T_in = 3.0          # water after the boiler = pipe inlet [°C]
 T_out_min = 0.5     # lowest outlet temperature we accept [°C]
 T_air = -35.0       # air temperature [°C]
 wind = 5.0          # wind speed [m/s]
@@ -75,17 +75,18 @@ R_ext = 1 / (h_ext * np.pi * D_ins)
 
 R_total = R_conv + R_HDPE + R_PUR + R_ext
 
-# water temperature along the pipe
+# T_in needed to get T_out_min at the end (temperature equation solved for T_in)
+T_in_needed = T_air + (T_out_min - T_air) * np.exp(L / (mdot * cp * R_total))
+
+# boiler: heats the raw water from T_source to T_in_needed
+Q_boiler = max(mdot * cp * (T_in_needed - T_source), 0)   # [W]
+fuel = Q_boiler / (eta_boiler * HHV_oil) * 3600           # [L/h]
+T_in = max(T_in_needed, T_source)                         # pipe inlet [°C]
+
+# water temperature along the pipe, with the boiler and with no heating
 x = np.linspace(0, L, 300)
 T = T_air + (T_in - T_air) * np.exp(-x / (mdot * cp * R_total))
-
-# boiler
-Q_boiler = mdot * cp * (T_in - T_source)             # [W]
-fuel = Q_boiler / (eta_boiler * HHV_oil) * 3600      # [L/h]
-
-# T_in needed to get T_out_min at the end (same equation, solved for T_in)
-T_in_needed = T_air + (T_out_min - T_air) * np.exp(L / (mdot * cp * R_total))
-Q_needed = max(mdot * cp * (T_in_needed - T_source), 0)
+T_no_heat = T_air + (T_source - T_air) * np.exp(-x / (mdot * cp * R_total))
 
 # ---------------- Results ----------------
 
@@ -94,10 +95,12 @@ print(f"Air:   Re = {Re_air:.0f}   Pr = {Pr_air:.2f}   Nu = {Nu_air:.1f}   h_ext
 print(f"k: water {k_water}, HDPE {k_HDPE}, PUR {k_PUR}, air {k_air} W/m.K")
 print(f"R [K.m/W]: conv {R_conv:.4f}, HDPE {R_HDPE:.4f}, PUR {R_PUR:.4f}, ext {R_ext:.4f}, total {R_total:.4f}")
 print(f"Outlet temperature: {T[-1]:.2f} °C")
+print(f"T_in needed for {T_out_min} °C at the outlet: {T_in_needed:.2f} °C")
 print(f"Boiler: {Q_boiler/1000:.1f} kW, {fuel:.1f} L/h of mazout")
-print(f"T_in needed for {T_out_min} °C at the outlet: {T_in_needed:.2f} °C ({Q_needed/1000:.1f} kW)")
+print(f"Outlet with no heating: {T_no_heat[-1]:.2f} °C")
 
-plt.plot(x / 1000, T, label="Water")
+plt.plot(x / 1000, T, label=f"With boiler ({Q_boiler/1000:.0f} kW)")
+plt.plot(x / 1000, T_no_heat, "--", label="No heating")
 plt.axhline(0, linestyle=":", label="Freezing point")
 plt.xlabel("Distance along pipe [km]")
 plt.ylabel("Temperature [°C]")

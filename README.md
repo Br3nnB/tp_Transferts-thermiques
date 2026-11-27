@@ -16,9 +16,9 @@ All files use 25 mm of PUR. `buried`, `buried_trace`, `air` and `air_trace` use 
 - `buried_ideal.py`: buried pipe, best case (brand new foam)
 - `buried.py`: buried pipe, normal case
 - `buried_worst.py`: buried pipe with 10 % of the insulation damaged
-- `buried_trace.py`: buried pipe with heat tracing
+- `buried_trace.py`: buried pipe heated by tracing only (no boiler), cable sized to keep 0.5 °C
 - `air.py`: pipe above ground
-- `air_trace.py`: pipe above ground with heat tracing
+- `air_trace.py`: pipe above ground heated by tracing only (no boiler)
 - `annual_fuel.py`: mazout needed over a full year
 
 ## Mandat 2.2
