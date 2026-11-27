@@ -5,11 +5,9 @@ Uses the Puvirnituq weather data to estimate how much heating (and mazout)
 we need over a full year so the water stays above T_out_min at the end of
 the pipe. One calculation per day of weather data.
 
-1. Temperature around the pipe
-   - above ground: daily mean air temperature and wind
-   - buried: ground temperature at the pipe depth. The soil smooths out and
-     delays the air temperature changes (Kusuda formula):
-       T_ground = T_mean - A*exp(-z/d)*cos(2*pi*(day - day_coldest)/365 - z/d)
+1. Temperature outside the pipe: daily mean air temperature (for the buried
+   pipe too, it's the ground surface temperature, like in the other files)
+   and daily mean wind for the pipe above ground.
 2. Heat needed each day, two ways to heat (same as in the other files):
    - boiler only: T_in needed so the outlet stays at T_out_min,
        Q = mdot*cp*(T_in_needed - T_source)
@@ -52,7 +50,6 @@ k_air = 0.0213      # [W/m.K]
 
 k_HDPE = 0.39       # [W/m.K]
 k_soil = 1.50       # [W/m.K]
-alpha_soil = 1e-6   # soil thermal diffusivity [m2/s]
 
 # same values as in the other files
 configs = [
@@ -74,19 +71,6 @@ meteo = meteo.set_index(pd.to_datetime(meteo["Date/Time (LST)"]))
 daily = meteo[["Temp (°C)", "Wind Spd (km/h)"]].resample("D").mean().dropna()
 T_air = daily["Temp (°C)"].to_numpy()
 wind = np.maximum(daily["Wind Spd (km/h)"].to_numpy() / 3.6, 1.0)   # m/s, at least 1 m/s
-day = daily.index.dayofyear.to_numpy()
-
-# ---------------- Ground temperature at the pipe depth ----------------
-
-monthly_air = daily["Temp (°C)"].groupby(daily.index.month).mean()
-T_mean = T_air.mean()                                   # mean over the year [°C]
-A = (monthly_air.max() - monthly_air.min()) / 2         # swing over the year [K]
-day_coldest = (monthly_air.idxmin() - 0.5) * 30.4       # middle of the coldest month
-d = np.sqrt(alpha_soil * 365 * 86400 / np.pi)           # damping depth [m]
-
-
-def T_ground(z):
-    return T_mean - A * np.exp(-z / d) * np.cos(2 * np.pi * (day - day_coldest) / 365 - z / d)
 
 # ---------------- Water side (same for all configs) ----------------
 
@@ -116,7 +100,7 @@ for name, kind, t_ins, k_PUR, cover, heating, damaged in configs:
     if kind == "buried":
         z = cover + D_ins / 2
         R_ext = np.log(4 * z / D_ins) / (2 * np.pi * k_soil)     # 1/(S*k) per meter
-        T_env = T_ground(z)
+        T_env = T_air                     # ground surface = air
     else:
         Re_air = rho_air * wind * D_ins / mu_air
         Pr_air = mu_air * cp_air / k_air
@@ -146,7 +130,7 @@ for name, kind, t_ins, k_PUR, cover, heating, damaged in configs:
     fuel_L = boiler_kWh * 3.6e6 / (eta_boiler * HHV_oil)
     diesel_L = trace_kWh * 3.6e6 / (eta_plant * HHV_oil)    # burned at the plant for the tracing
 
-    monthly_fuel[name] = fuel_L.round(0)
+    monthly_fuel[name] = (fuel_L + diesel_L).round(0)    # mazout + diesel at the plant
     summary[name] = {
         "Mazout [L/yr]": round(fuel_L.sum()),
         "Diesel plant [L/yr]": round(diesel_L.sum()),
@@ -166,9 +150,9 @@ monthly_fuel.loc["Total"] = monthly_fuel.sum()
 
 # ---------------- Results ----------------
 
-print(f"Air: yearly mean {T_mean:.1f} °C, swing {A:.1f} K, damping depth {d:.2f} m\n")
+print(f"Air: yearly mean {T_air.mean():.1f} °C, coldest day {T_air.min():.1f} °C\n")
 print(summary.to_string())
-print("\nMazout per month [L]")
+print("\nFuel per month, mazout + diesel [L]")
 print(monthly_fuel.to_string())
 
 
@@ -185,7 +169,7 @@ def draw_table(df, title, filename):
 
 
 draw_table(summary, "Annual summary", "table_summary.png")
-draw_table(monthly_fuel, "Mazout per month [L]", "table_mazout_monthly.png")
+draw_table(monthly_fuel, "Fuel per month, mazout + diesel [L]", "table_mazout_monthly.png")
 
 plt.figure()
 plt.bar(summary.index, summary["Mazout [L/yr]"])

@@ -1,8 +1,7 @@
-
-L'objectif est de déterminer la puissance de chauffage nécessaire pour éviter le gel
-de la conduite dans le pire cas, puis d'estimer la consommation annuelle de carburant.
-Le mandat demande quatre configurations. Deux cas ont été ajoutés pour encadrer
-l'incertitude sur l'état de l'isolant, soit six au total (tableau~\ref{tab:configs21}).
+L'objectif est de trouver la puissance nécessaire pour empêcher l'eau de geler, puis
+d'estimer la consommation annuelle de carburant. Le mandat comprend quatre
+configurations. Deux autres cas sont ajoutés pour voir l'effet de l'état de l'isolant
+(tableau~\ref{tab:configs21}).
 
 \begin{table}[H]
 \centering
@@ -68,24 +67,24 @@ Rendement de la centrale diésel    & $\eta_{centrale}$  & $0{,}40$       & -- \
 % -------------------------------------------------------------------------------------
 \subsection{Circuit thermique}
 
-Les résistances sont en série, de l'eau jusqu'au milieu froid, et exprimées par mètre de
-conduite. La convection interne ($h_i = \SI{1407}{W/(m^2.K)}$) est calculée au
-chapitre~\ref{ch:theorie} (éq.~\ref{eq:DB}).
+Les résistances sont en série, de l'eau jusqu'au milieu extérieur. Elles sont calculées
+par mètre de conduite. Le coefficient de convection interne est
+$h_i = \SI{1407}{W/(m^2.K)}$ (chapitre~\ref{ch:theorie}, éq.~\ref{eq:DB}).
+\begin{align*}
+R'_{tot} &= R'_{conv}+R'_{tuyau}+R'_{iso}+R'_{ext} \\
+         &= \frac{1}{h_i\pi D_i}+\frac{\ln(D_e/D_i)}{2\pi k_{tuyau}}
+            +\frac{\ln(D_{iso}/D_e)}{2\pi k_{iso}}+R'_{ext}
+\end{align*}
+La résistance extérieure dépend du cas. Pour la conduite enfouie, on utilise le facteur
+de forme d'un cylindre horizontal dans un milieu semi-infini. Pour la conduite hors sol,
+on utilise la convection due au vent :
 \[
-R'_{tot} = \underbrace{\frac{1}{h_i \pi D_i}}_{R'_{conv}}
-+ \underbrace{\frac{\ln(D_e/D_i)}{2\pi k_{tuyau}}}_{R'_{tuyau}}
-+ \underbrace{\frac{\ln(D_{iso}/D_e)}{2\pi k_{iso}}}_{R'_{iso}}
-+ R'_{ext}
+S'_{sol}=\frac{2\pi}{\ln(4z/D_{iso})},\qquad R'_{ext,sol}=\frac{1}{S'_{sol}\,k_{sol}},
+\qquad R'_{ext,air}=\frac{1}{\bar h_{ext}\,\pi D_{iso}}
 \]
-La dernière résistance dépend de la configuration. Enfouie, on utilise le facteur de forme
-d'un cylindre horizontal enfoui ($z > 3D_{iso}/2$) ; hors sol, la convection du vent :
-\[
-R'_{ext,sol} = \frac{\ln(4z/D_{iso})}{2\pi k_{sol}},
-\qquad
-R'_{ext,air} = \frac{1}{\bar h_{ext}\,\pi D_{iso}}
-\]
-Hors sol, $\bar h_{ext}$ vient de la corrélation de Churchill-Bernstein pour un cylindre
-en écoulement transversal, avec les propriétés de l'air à $T_\infty$ ($Re_D = \num{105438}$) :
+Pour le cas hors sol, $\bar h_{ext}$ est calculé avec la corrélation de Churchill-Bernstein
+pour un cylindre dans un écoulement transversal. Les propriétés de l'air sont évaluées
+à $T_\infty$ ($Re_D = \num{105438}$) :
 \begin{align*}
 \overline{Nu}_D &= 0{,}3 + \frac{0{,}62\,Re_D^{1/2}Pr^{1/3}}{\left[1+(0{,}4/Pr)^{2/3}\right]^{1/4}}
 \left[1 + \left(\frac{Re_D}{\num{282000}}\right)^{5/8}\right]^{4/5} = 224{,}7 \\
@@ -107,20 +106,22 @@ Hors sol  & 0,0016 & 0,0694 & 1,6586 & 0,0665 & 1,7961 & 92 \\
 \end{tabular}
 \end{table}
 
-L'isolant domine : la convection interne et le tuyau sont négligeables. Le sol ajoute
-\SI{0,32}{K.m/W}, ce qui explique l'avantage de la conduite enfouie.
+La plus grande résistance vient de l'isolant. Le sol ajoute aussi une résistance de
+\SI{0,32}{K.m/W}, ce qui réduit les pertes de chaleur de la conduite enfouie.
 
 % -------------------------------------------------------------------------------------
 \subsection{Chauffage à la station de pompage}
 
-Pour un écoulement interne avec une température extérieure uniforme $T_\infty$, le bilan
-d'énergie donne (Incropera, éq.~8.46) :
+Pour une température extérieure uniforme $T_\infty$, l'équation de température de
+sortie du chapitre 7 donne (Incropera, éq.~8.46) :
 \[
-\frac{\Delta T_o}{\Delta T_i} = \frac{T_\infty - T_{m,o}}{T_\infty - T_{m,i}}
-= \exp\!\left(-\frac{L}{\mdot c_p R'_{tot}}\right)
+\frac{\Delta T_o}{\Delta T_i}=\frac{T_\infty-T_{m,o}}{T_\infty-T_{m,i}}
+=\exp\!\left(-\frac{UA}{\mdot c_p}\right),\qquad
+UA=\frac{L}{R'_{tot}}
 \]
-On impose la sortie $T_{m,o} = \SI{0,5}{\celsius}$ et on isole la température d'entrée
-nécessaire. La chaudière doit chauffer l'eau brute de $T_{source}$ à $T_{m,i}$ :
+On fixe la température de sortie à $T_{m,o} = \SI{0,5}{\celsius}$, puis on calcule
+la température d'entrée nécessaire. La chaudière doit donc chauffer l'eau de
+$T_{source}$ à $T_{m,i}$ :
 \begin{align*}
 \Delta T_i &= \Delta T_o \exp\!\left(\frac{L}{\mdot c_p R'_{tot}}\right) \\
 q_{chaud} &= \mdot c_p\,(T_{m,i} - T_{source}),
@@ -139,25 +140,25 @@ q_{chaud} &= \num{46181} \times (2{,}545 - 0{,}5) = \SI{94,4}{kW} \\
 % -------------------------------------------------------------------------------------
 \subsection{Traçage thermique}
 
-Le câble est sur la paroi du tuyau, sous l'isolant, et sa chaleur est supposée uniforme
-autour de la conduite. Il sépare le circuit en deux :
+Le câble est placé sur le tuyau, sous l'isolant. On suppose que sa puissance est
+uniforme autour de la conduite. Le câble sépare le circuit thermique en deux :
 \begin{align*}
 R'_{in}  &= R'_{conv} + R'_{tuyau} = \SI{0,0710}{K.m/W} && \text{(câble $\to$ eau)} \\
 R'_{out} &= R'_{iso} + R'_{ext} = \SI{1,9783}{K.m/W}    && \text{(câble $\to$ $T_\infty$)}
 \end{align*}
-Dans cette configuration, il n'y a pas de chaudière : l'eau entre à $T_{source}$ et le câble,
-sur thermostat, la maintient à $T_{m,o}$. Si la température de l'eau ne change pas, aucune
-chaleur n'entre dans l'eau, donc toute la chaleur du câble traverse $R'_{out}$ :
+Il n'y a pas de chaudière dans ce cas. L'eau entre à $T_{source}$ et le câble la maintient
+à $T_{m,o}$ à l'aide d'un thermostat. Lorsque la température de l'eau reste constante,
+la puissance du câble compense les pertes vers l'extérieur :
 \begin{align*}
 q'_{trace} &= \frac{T_{m,o} - T_\infty}{R'_{out}} = \frac{35{,}5}{1{,}9783} = \SI{17,9}{W/m}
 \;\Rightarrow\; q_{trace} = q'_{trace}\,L = \SI{95,1}{kW} \\
 \dot V_{diésel} &= \frac{q_{trace}}{\eta_{centrale}\,PCS} = \SI{22,1}{L/h}
 \end{align*}
-Un calcul numérique pas à pas ($\Delta x = \SI{1}{m}$, bilan au n\oe ud du câble) confirme
-que l'eau reste à \SI{0,5}{\celsius} sur toute la longueur. Pour la même chaleur, le traçage
-consomme deux fois plus de carburant que la chaudière, car l'électricité est produite à
-\SI{40}{\percent} de rendement. Par contre, il fonctionne aussi à l'arrêt : garder l'eau
-immobile à \SI{0}{\celsius} demande
+Le calcul numérique, fait par sections de \SI{1}{m}, donne une température de l'eau
+de \SI{0,5}{\celsius} sur toute la conduite. Le traçage demande environ deux fois plus
+de carburant que la chaudière, puisque le rendement de la centrale est de
+\SI{40}{\percent}. Par contre, le câble peut aussi protéger la conduite lorsque la pompe
+est arrêtée. Pour garder l'eau immobile à \SI{0}{\celsius}, il faut :
 \[
 q' = \frac{\Delta T}{R'_{out}} = \frac{35}{1{,}9783} = \SI{17,7}{W/m},
 \]
@@ -166,23 +167,23 @@ donc le même câble protège la conduite si la pompe s'arrête.
 % -------------------------------------------------------------------------------------
 \subsection{Cas limites}
 
-Le cas idéal utilise un isolant neuf ($k_{iso} = \SI{0,018}{W/(m.K)}$) et \SI{3}{m} de sol.
-Le cas endommagé suppose que \SI{10}{\percent} de l'isolant est remplacé par du sol ;
-les deux chemins sont en parallèle :
+Pour le cas idéal, on prend un isolant neuf ($k_{iso} = \SI{0,018}{W/(m.K)}$) et
+\SI{3}{m} de sol. Pour le cas endommagé, on suppose que \SI{10}{\percent} de l'isolant
+est remplacé par du sol. Les deux chemins de chaleur sont en parallèle :
 \[
 \frac{1}{R'_{iso,eff}} = \frac{0{,}9}{R'_{iso}} + \frac{0{,}1}{R'_{dom}},
 \qquad
 R'_{dom} = \frac{\ln(D_{iso}/D_e)}{2\pi k_{sol}}
 \]
-ce qui donne $R'_{iso,eff} = \SI{0,2404}{K.m/W}$. La résistance de l'isolant chute d'un
-facteur 7. Ce modèle est pessimiste, car il néglige l'étalement de la chaleur autour des
-zones endommagées.
+On obtient $R'_{iso,eff} = \SI{0,2404}{K.m/W}$. La résistance est environ sept fois
+plus faible. Le modèle est plutôt conservateur, car il ne tient pas compte de la chaleur
+qui se répartit autour des parties endommagées.
 
 % -------------------------------------------------------------------------------------
 \subsection{Puissance de conception ($T_\infty = \SI{-35}{\celsius}$)}
 
-Les autres cas suivent les mêmes équations, avec la résistance correspondante
-(tableau~\ref{tab:m21_design}).
+On reprend les mêmes équations pour les autres configurations, en utilisant la résistance
+thermique correspondante (tableau~\ref{tab:m21_design}).
 
 \begin{table}[H]
 \centering
@@ -205,33 +206,30 @@ Enfouie, isolant endommagé            & 0,631 & 7,58 & 327,0 & 38,0 \\
 \end{tabular}
 \end{table}
 
-Avec ou sans traçage, la chaleur à fournir est presque la même ; seule la façon de la
-fournir change. La conduite hors sol demande environ \SI{15}{\percent} de plus.
+La quantité de chaleur nécessaire est presque la même avec ou sans traçage. C'est
+surtout la façon de fournir cette chaleur qui change. La conduite hors sol demande
+environ \SI{15}{\percent} de plus.
 
 % -------------------------------------------------------------------------------------
 \subsection{Consommation annuelle}
 
-Le calcul est répété pour chaque jour des données météo de Puvirnituq (moyennes
-journalières), avec un script Python. Hors sol, $T_\infty$ est la température de l'air et
-$\bar h_{ext}$ est recalculé avec le vent du jour. Enfouie, $T_\infty$ est la température du
-sol à la profondeur $z$, amortie et retardée par rapport à l'air (formule de Kusuda) :
-\begin{align*}
-T_{sol}(z,j) &= \bar T - A\,e^{-z/d}\cos\!\left(\frac{2\pi (j - j_{froid})}{365} - \frac{z}{d}\right) \\
-d &= \sqrt{\frac{\alpha\,P}{\pi}} = \SI{3,17}{m}
-\end{align*}
-avec $\bar T = \SI{-4,6}{\celsius}$, $A = \SI{18,4}{K}$ (données) et
-$\alpha = \SI{1e-6}{m^2/s}$. Chaque jour, $q_{chaud}$ ou $q'_{trace}$ est calculé avec les
-équations précédentes (nul si $T_\infty > T_{m,o}$). L'énergie est sommée mois par mois,
-puis convertie en carburant.
+La consommation annuelle est calculée avec un script Python, à partir des températures
+météo journalières de Puvirnituq. Comme pour la puissance de conception, $T_\infty$ est
+la température moyenne de l'air du jour. Pour la conduite enfouie, c'est la température
+à la surface du sol, et la résistance du sol est donnée par le facteur de forme. Pour la
+conduite hors sol, $\bar h_{ext}$ varie avec le vent du jour. Pour chaque jour, on
+recalcule $q_{chaud}$ ou $q'_{trace}$ avec les équations précédentes. Le chauffage est nul
+lorsque $T_\infty > T_{m,o}$. L'énergie est ensuite additionnée pour obtenir la
+consommation annuelle.
 
-\paragraph{Vérification à la main.} Le jour le plus froid pour la conduite enfouie, le sol
-est à $T_\infty = \SI{-17,5}{\celsius}$ :
+\paragraph{Vérification.} Le jour le plus froid des données, l'air est à
+$T_\infty = \SI{-36}{\celsius}$. Pour la conduite enfouie :
 \begin{align*}
-\Delta T_i &= 18{,}0\,e^{0{,}0560} = \SI{19,04}{K}
-\;\Rightarrow\; T_{m,i} = \SI{1,54}{\celsius} \\
-q_{chaud} &= \num{46181} \times (1{,}537 - 0{,}5) = \SI{47,9}{kW}
+\Delta T_i &= 36{,}5\,e^{0{,}0560} = \SI{38,60}{K}
+\;\Rightarrow\; T_{m,i} = \SI{2,60}{\celsius} \\
+q_{chaud} &= \num{46181} \times (2{,}60 - 0{,}5) = \SI{97,1}{kW}
 \end{align*}
-ce qui correspond au pic de \SI{47,8}{kW} obtenu par la simulation.
+Cette valeur est proche du maximum de \SI{97,2}{kW} obtenu avec la simulation.
 
 \begin{table}[H]
 \centering
@@ -243,39 +241,69 @@ ce qui correspond au pic de \SI{47,8}{kW} obtenu par la simulation.
 Configuration & Chaleur & Mazout & Diésel & Total \\
  & [\si{MWh/an}] & [\si{L/an}] & [\si{L/an}] & [\si{L/an}] \\
 \midrule
-Enfouie, chaudière seule   & 162,7 & \num{18926} & 0           & \num{18926} \\
-Enfouie, traçage seul      & 163,8 & 0           & \num{38122} & \num{38122} \\
+Enfouie, chaudière seule   & 196,6 & \num{22872} & 0           & \num{22872} \\
+Enfouie, traçage seul      & 198,0 & 0           & \num{46072} & \num{46072} \\
 Hors sol, chaudière seule  & 225,5 & \num{26237} & 0           & \num{26237} \\
 Hors sol, traçage seul     & 227,4 & 0           & \num{52908} & \num{52908} \\
 \midrule
-Enfouie, cas idéal         & 90,4  & \num{10520} & 0           & \num{10520} \\
-Enfouie, isolant endommagé & 563,3 & \num{65532} & 0           & \num{65532} \\
+Enfouie, cas idéal         & 142,6 & \num{16592} & 0           & \num{16592} \\
+Enfouie, isolant endommagé & 680,8 & \num{79198} & 0           & \num{79198} \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Le diésel est celui brûlé à la centrale pour produire l'électricité du traçage.
-Le chauffage est surtout nécessaire de décembre à mai ; pour la conduite enfouie, il n'en
-faut presque plus de juillet à octobre, car le sol se réchauffe en retard sur l'air. Le câble
-enfoui ne dépasse jamais \SI{9,1}{W/m}, car le sol ne descend pas sous \SI{-17,5}{\celsius} :
-le dimensionnement à \SI{17,9}{W/m} est conservateur. Hors sol, le pic atteint
-\SI{20,9}{W/m} le jour le plus froid (\SI{-36}{\celsius} en moyenne).
+Le diésel indiqué correspond au carburant utilisé par la centrale pour produire
+l'électricité du câble. Le tableau~\ref{tab:m21_mensuel} donne la consommation mois par
+mois.
+
+\begin{table}[H]
+\centering
+\small
+\caption{Consommation mensuelle de carburant, mazout et diésel [\si{L}].}
+\label{tab:m21_mensuel}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+     & \multicolumn{2}{c}{Enfouie} & \multicolumn{2}{c}{Hors sol} & \multicolumn{2}{c}{Enfouie, cas limites} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}\cmidrule(l){6-7}
+Mois & Chaudière & Traçage & Chaudière & Traçage & Idéal & Endommagé \\
+\midrule
+Janvier          & \num{4678} & \num{9424}  & \num{5387} & \num{10864} & \num{3394} & \num{16200} \\
+Février          & \num{5377} & \num{10832} & \num{6136} & \num{12373} & \num{3901} & \num{18620} \\
+Mars             & \num{5152} & \num{10378} & \num{5907} & \num{11912} & \num{3737} & \num{17840} \\
+Avril            & \num{2673} & \num{5385}  & \num{3080} & \num{6210}  & \num{1939} & \num{9257}  \\
+Mai              & 654        & \num{1317}  & 754        & \num{1521}  & 474        & \num{2264}  \\
+Juin             & 4          & 7           & 4          & 8           & 3          & 12          \\
+Juillet à sept.  & 0          & 0           & 0          & 0           & 0          & 0           \\
+Octobre          & 170        & 343         & 194        & 392         & 123        & 589         \\
+Novembre         & 956        & \num{1925}  & \num{1091} & \num{2199}  & 693        & \num{3310}  \\
+Décembre         & \num{3207} & \num{6460}  & \num{3684} & \num{7429}  & \num{2327} & \num{11106} \\
+\midrule
+Total            & \num{22872} & \num{46072} & \num{26237} & \num{52908} & \num{16592} & \num{79198} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Le chauffage est nécessaire d'octobre à juin, surtout de décembre
+à avril. Il n'en faut pas de juillet à septembre. Lors de la journée la plus froide
+(\SI{-36}{\celsius}), le câble atteint \SI{18,5}{W/m} pour la conduite enfouie et
+\SI{20,9}{W/m} hors sol, soit un peu plus que les valeurs calculées à \SI{-35}{\celsius}.
 
 % -------------------------------------------------------------------------------------
 \subsection{Discussion}
 
 \begin{itemize}
-  \item La conduite enfouie demande environ \SI{28}{\percent} moins de chaleur par année
-        que la conduite hors sol, grâce à la résistance et à l'inertie du sol.
-  \item Le traçage ne réduit pas la chaleur, il remplace le mazout par de l'électricité et
-        consomme deux fois plus de carburant. Son vrai rôle est la protection à l'arrêt.
+  \item La conduite enfouie demande environ \SI{13}{\percent} moins de chaleur par année
+        que celle hors sol. La résistance du sol aide donc à réduire les pertes.
+  \item Le traçage ne diminue pas les pertes de chaleur. Il remplace le mazout par de
+        l'électricité, mais demande environ deux fois plus de carburant. Son avantage est
+        de protéger la conduite lorsque la pompe s'arrête.
   \item \textbf{Configuration recommandée} : conduite enfouie, chaudière comme chauffage
-        principal et câble d'environ \SI{18}{W/m} en secours sur thermostat. La
-        consommation reste celle de la chaudière seule (environ \SI{18900}{L/an}) et la
-        conduite est protégée si la pompe ou la chaudière tombe en panne.
-  \item L'état de l'isolant est le paramètre le plus critique : \SI{10}{\percent}
-        d'isolant endommagé fait plus que tripler la puissance et la consommation.
-  \item Limites : régime permanent, eau brute à \SI{0,5}{\celsius} toute l'année, neige
-        et rayonnement négligés (le rayonnement change $R'_{tot}$ hors sol de
-        \SI{0,4}{\percent} seulement), câble uniforme autour de la conduite.
+        principal et câble d'environ \SI{20}{W/m} comme système de secours. La consommation
+        reste proche de \SI{22900}{L/an}, et le câble protège la conduite en cas de panne.
+  \item L'état de l'isolant a un gros effet sur les résultats. Avec \SI{10}{\percent}
+        d'isolant endommagé, la puissance et la consommation font plus que tripler.
+  \item Le modèle suppose un régime permanent et une eau brute à \SI{0,5}{\celsius}
+        toute l'année. La neige et le rayonnement sont négligés. Le câble est aussi supposé
+        uniforme autour de la conduite. Le sol est supposé à la température de l'air chaque
+        jour, ce qui est conservateur pour la conduite enfouie.
 \end{itemize}
