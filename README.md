@@ -21,4 +21,13 @@ All files use 25 mm of PUR. `buried`, `buried_trace`, `air` and `air_trace` use 
 - `air_trace.py`: pipe above ground with heat tracing
 - `annual_fuel.py`: mazout needed over a full year
 
-Still to do: pump stopped case (water not moving).
+## Mandat 2.2
+
+Intervention window if the heating fails (time before the pipe freezes).
+See `Mandat 2.2/README.md` (in French) for details.
+
+- `commun.py`: all inputs and shared functions (change parameters here)
+- `analytique.py`: hand calculation from the report (eq. 2.1 to 2.9)
+- `simulation.py`: whole pipe simulated over time (validates the hand calculation)
+- `sensibilite.py`: one parameter at a time (T_air, k_PUR, damaged insulation, ...)
+- `synthese.py`: final table for section 2.2.3 (CSV, PNG, LaTeX)
