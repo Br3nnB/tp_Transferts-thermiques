@@ -31,13 +31,13 @@ T_air = -35.0       # air temperature [°C]
 wind = 5.0          # wind speed [m/s]
 
 eta_boiler = 0.80   # boiler efficiency
-HHV_oil = 38.68e6   # heating value of mazout [J/L]
+HHV_oil = 39.0e6    # heating value of light mazout [J/L]
 
-# water at about 280 K
+# water at about 275 K (table B.2)
 rho = 1000.0        # [kg/m3]
-mu = 0.001422       # [Pa.s]
-cp = 4200.0         # [J/kg.K]
-k_water = 0.575     # [W/m.K]
+mu = 0.001652       # [Pa.s]
+cp = 4211.0         # [J/kg.K]
+k_water = 0.574     # [W/m.K]
 
 # air at about -35 °C (between the 200 K and 250 K values of the table)
 rho_air = 1.48      # [kg/m3]

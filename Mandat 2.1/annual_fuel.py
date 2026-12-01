@@ -34,13 +34,14 @@ T_out_min = 0.5     # lowest outlet temperature we accept [°C]
 
 eta_boiler = 0.80   # boiler efficiency
 eta_plant = 0.40    # diesel power plant efficiency (electricity for the tracing)
-HHV_oil = 38.68e6   # heating value of mazout / diesel [J/L]
+HHV_oil = 39.0e6    # heating value of light mazout (boiler) [J/L]
+HHV_diesel = 36.0e6 # heating value of diesel (power plant) [J/L]
 
 # water
 rho = 1000.0        # [kg/m3]
-mu = 0.001422       # [Pa.s]
-cp = 4200.0         # [J/kg.K]
-k_water = 0.575     # [W/m.K]
+mu = 0.001652       # [Pa.s]
+cp = 4211.0         # [J/kg.K]
+k_water = 0.574     # [W/m.K]
 
 # air (about -35 °C)
 rho_air = 1.48      # [kg/m3]
@@ -128,7 +129,7 @@ for name, kind, t_ins, k_PUR, cover, heating, damaged in configs:
     boiler_kWh = monthly_kW["boiler"] * hours
     trace_kWh = monthly_kW["trace"] * hours
     fuel_L = boiler_kWh * 3.6e6 / (eta_boiler * HHV_oil)
-    diesel_L = trace_kWh * 3.6e6 / (eta_plant * HHV_oil)    # burned at the plant for the tracing
+    diesel_L = trace_kWh * 3.6e6 / (eta_plant * HHV_diesel)    # burned at the plant for the tracing
 
     monthly_fuel[name] = (fuel_L + diesel_L).round(0)    # mazout + diesel at the plant
     summary[name] = {

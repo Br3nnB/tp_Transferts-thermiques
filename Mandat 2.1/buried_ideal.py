@@ -31,13 +31,13 @@ T_out_min = 0.5     # lowest outlet temperature we accept [°C]
 T_air = -35.0       # ground surface temperature [°C]
 
 eta_boiler = 0.80   # boiler efficiency
-HHV_oil = 38.68e6   # heating value of mazout [J/L]
+HHV_oil = 39.0e6    # heating value of light mazout [J/L]
 
-# water at about 280 K
+# water at about 275 K (table B.2)
 rho = 1000.0        # [kg/m3]
-mu = 0.001422       # [Pa.s]
-cp = 4200.0         # [J/kg.K]
-k_water = 0.575     # [W/m.K]
+mu = 0.001652       # [Pa.s]
+cp = 4211.0         # [J/kg.K]
+k_water = 0.574     # [W/m.K]
 
 k_HDPE = 0.39       # [W/m.K]
 k_PUR = 0.018       # brand new foam [W/m.K]

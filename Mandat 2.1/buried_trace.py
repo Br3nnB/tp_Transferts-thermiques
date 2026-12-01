@@ -46,13 +46,13 @@ T_out_min = 0.5     # lowest outlet temperature we accept [°C]
 T_air = -35.0       # ground surface temperature [°C]
 
 eta_plant = 0.40    # diesel power plant efficiency
-HHV_oil = 38.68e6   # heating value of diesel [J/L]
+HHV_diesel = 36.0e6 # heating value of diesel [J/L]
 
-# water at about 280 K
+# water at about 275 K (table B.2)
 rho = 1000.0        # [kg/m3]
-mu = 0.001422       # [Pa.s]
-cp = 4200.0         # [J/kg.K]
-k_water = 0.575     # [W/m.K]
+mu = 0.001652       # [Pa.s]
+cp = 4211.0         # [J/kg.K]
+k_water = 0.574     # [W/m.K]
 
 k_HDPE = 0.39       # [W/m.K]
 k_PUR = 0.025       # because installed in 2025 [W/m.K]
@@ -87,7 +87,7 @@ R_total = R_in + R_out
 # cable power needed to keep the water at T_out_min the whole way
 q_trace = max((T_out_min - T_air) / R_out, 0)       # [W/m]
 Q_trace = q_trace * L                               # [W]
-diesel = Q_trace / (eta_plant * HHV_oil) * 3600     # [L/h] burned at the plant
+diesel = Q_trace / (eta_plant * HHV_diesel) * 3600     # [L/h] burned at the plant
 
 # same cable if the pump stops: standing water kept just above 0 °C
 q_stopped = (0 - T_air) / R_out                     # [W/m]
