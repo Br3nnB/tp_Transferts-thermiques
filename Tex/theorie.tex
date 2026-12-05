@@ -56,33 +56,33 @@ et modérément sensible au sol.
 \subsection{Écoulement interne}
 
 Le débit nominal de \SI{950}{\cubic\metre\per\day} correspond à $\mdot = \SI{11.0}{\kilo\gram\per\second}$
-($\rho = \SI{1000}{\kilo\gram\per\cubic\metre}$), soit $\mdot c_p = \SI{46181}{\watt\per\kelvin}$.
-Les propriétés de l'eau sont évaluées à environ \SI{280}{\kelvin} (AM, annexe~B.2) :
-$\mu = \SI{1422e-6}{\newton\second\per\square\metre}$, $k = \SI{0.575}{\watt\per\metre\per\kelvin}$
-et $c_p = \SI{4200}{\joule\per\kilogram\per\kelvin}$, d'où $Pr = \mu c_p / k = 10{,}39$.
-Le diamètre intérieur de la conduite HDPE est $D = \SI{0.1417}{\metre}$.
+($\rho = \SI{1000}{\kilo\gram\per\cubic\metre}$), soit $\mdot c_p = \SI{46302}{\watt\per\kelvin}$.
+Les propriétés de l'eau sont évaluées à \SI{275}{\kelvin} (AM, annexe~B.2) :
+$\mu = \SI{1652e-6}{\newton\second\per\square\metre}$, $k = \SI{0.574}{\watt\per\metre\per\kelvin}$
+et $c_p = \SI{4211}{\joule\per\kilogram\per\kelvin}$, d'où $Pr = \mu c_p / k = 12{,}12$.
+Le diamètre intérieur du tuyau est $D = \SI{0.1417}{\metre}$.
 \begin{equation}
   Re_D = \frac{4\mdot}{\pi D \mu}
-       = \frac{4\,(11{,}0)}{\pi\,(0{,}1417)\,(1422\times10^{-6})}
-       = 69\,500 \qquad \text{(turbulent)}
+       = \frac{4\,(11{,}0)}{\pi\,(0{,}1417)\,(1652\times10^{-6})}
+       = 59\,800 \qquad \text{(turbulent)}
   \label{eq:Re}
 \end{equation}
 
 Le nombre de Nusselt est donné par la corrélation de Dittus-Boelter (AM, tab.~7.1, éq.~9),
 avec $n = 0{,}3$ puisque l'eau est refroidie ($T_s < T_m$). Les conditions d'application sont
-respectées : $Re_D \ge 10\,000$, $0{,}6 \le Pr = 10{,}4 \le 160$ et $L/D = 37\,400 \ge 10$.
+respectées : $Re_D \ge 10\,000$, $0{,}6 \le Pr = 12{,}1 \le 160$ et $L/D = 37\,400 \ge 10$.
 L'écoulement est pleinement développé après $L_{pcd} = 10D = \SI{1.4}{\metre}$, une longueur
 négligeable devant \SI{5.3}{\kilo\metre}.
 \begin{equation}
-  Nu_D = 0{,}023\,Re_D^{0{,}8}\,Pr^{0{,}3} = 346{,}8
+  Nu_D = 0{,}023\,Re_D^{0{,}8}\,Pr^{0{,}3} = 322{,}2
   \qquad\Rightarrow\qquad
-  h_{int} = \frac{Nu_D\,k}{D} = \SI{1407}{\watt\per\square\metre\per\kelvin}
+  h_{int} = \frac{Nu_D\,k}{D} = \SI{1305}{\watt\per\square\metre\per\kelvin}
   \label{eq:DB}
 \end{equation}
 
-Les pertes de charge en conduite lisse (AM, ch.~7) donnent $f = 0{,}0195$ et
-$\Delta P = \SI{177}{\kilo\pascal}$ pour $u_m = \SI{0.70}{\metre\per\second}$.
-La puissance de frottement, \SI{1.9}{\kilo\watt}, se dissipe en chaleur dans l'eau ;
+Les pertes de charge en conduite lisse (AM, ch.~7) donnent $f = 0{,}0201$ et
+$\Delta P = \SI{183}{\kilo\pascal}$ pour $u_m = \SI{0.70}{\metre\per\second}$.
+La puissance de frottement, \SI{2.0}{\kilo\watt}, se dissipe en chaleur dans l'eau ;
 elle est négligée, ce qui est conservateur.
 \begin{equation}
   f = \left(0{,}790\ln Re_D - 1{,}64\right)^{-2}

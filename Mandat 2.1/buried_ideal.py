@@ -8,7 +8,8 @@ could hope for.
 
 - 25 mm of PUR, k = 0.018 W/m.K (brand new foam)
 - 3 m of soil on top of the insulation
-- raw water at 0.5 °C, heated to 3 °C by the oil boiler (80 %, mazout)
+- raw water at 0.5 °C, heated by the oil boiler (80 %, mazout) just enough
+  for the water to leave the pipe at T_out_min
 - flow 950 m3/day
 - -35 °C at the ground surface
 """
@@ -26,18 +27,17 @@ cover = 3.0         # soil above the top of the insulation [m]
 flow = 950.0        # [m3/day]
 
 T_source = 0.5      # raw water before the boiler [°C]
-T_in = 3.0          # water after the boiler = pipe inlet [°C]
 T_out_min = 0.5     # lowest outlet temperature we accept [°C]
 T_air = -35.0       # ground surface temperature [°C]
 
 eta_boiler = 0.80   # boiler efficiency
-HHV_oil = 38.68e6   # heating value of mazout [J/L]
+HHV_oil = 39.0e6    # heating value of light mazout [J/L]
 
-# water at about 280 K
+# water at about 275 K (table B.2)
 rho = 1000.0        # [kg/m3]
-mu = 0.001422       # [Pa.s]
-cp = 4200.0         # [J/kg.K]
-k_water = 0.575     # [W/m.K]
+mu = 0.001652       # [Pa.s]
+cp = 4211.0         # [J/kg.K]
+k_water = 0.574     # [W/m.K]
 
 k_HDPE = 0.39       # [W/m.K]
 k_PUR = 0.018       # brand new foam [W/m.K]
@@ -67,17 +67,18 @@ R_soil = 1 / (S * k_soil) * L    # times L to get it per meter
 
 R_total = R_conv + R_HDPE + R_PUR + R_soil
 
-# water temperature along the pipe
+# T_in needed to get T_out_min at the end (temperature equation solved for T_in)
+T_in_needed = T_air + (T_out_min - T_air) * np.exp(L / (mdot * cp * R_total))
+
+# boiler: heats the raw water from T_source to T_in_needed
+Q_boiler = max(mdot * cp * (T_in_needed - T_source), 0)   # [W]
+fuel = Q_boiler / (eta_boiler * HHV_oil) * 3600           # [L/h]
+T_in = max(T_in_needed, T_source)                         # pipe inlet [°C]
+
+# water temperature along the pipe, with the boiler and with no heating
 x = np.linspace(0, L, 300)
 T = T_air + (T_in - T_air) * np.exp(-x / (mdot * cp * R_total))
-
-# boiler
-Q_boiler = mdot * cp * (T_in - T_source)             # [W]
-fuel = Q_boiler / (eta_boiler * HHV_oil) * 3600      # [L/h]
-
-# T_in needed to get T_out_min at the end (same equation, solved for T_in)
-T_in_needed = T_air + (T_out_min - T_air) * np.exp(L / (mdot * cp * R_total))
-Q_needed = max(mdot * cp * (T_in_needed - T_source), 0)
+T_no_heat = T_air + (T_source - T_air) * np.exp(-x / (mdot * cp * R_total))
 
 # ---------------- Results ----------------
 
@@ -86,10 +87,12 @@ print(f"k: water {k_water}, HDPE {k_HDPE}, PUR {k_PUR}, soil {k_soil} W/m.K")
 print(f"S = {S:.0f} m")
 print(f"R [K.m/W]: conv {R_conv:.4f}, HDPE {R_HDPE:.4f}, PUR {R_PUR:.4f}, soil {R_soil:.4f}, total {R_total:.4f}")
 print(f"Outlet temperature: {T[-1]:.2f} °C")
+print(f"T_in needed for {T_out_min} °C at the outlet: {T_in_needed:.2f} °C")
 print(f"Boiler: {Q_boiler/1000:.1f} kW, {fuel:.1f} L/h of mazout")
-print(f"T_in needed for {T_out_min} °C at the outlet: {T_in_needed:.2f} °C ({Q_needed/1000:.1f} kW)")
+print(f"Outlet with no heating: {T_no_heat[-1]:.2f} °C")
 
-plt.plot(x / 1000, T, label="Water")
+plt.plot(x / 1000, T, label=f"With boiler ({Q_boiler/1000:.0f} kW)")
+plt.plot(x / 1000, T_no_heat, "--", label="No heating")
 plt.axhline(0, linestyle=":", label="Freezing point")
 plt.xlabel("Distance along pipe [km]")
 plt.ylabel("Temperature [°C]")

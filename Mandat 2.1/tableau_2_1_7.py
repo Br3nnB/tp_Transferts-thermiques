@@ -56,11 +56,11 @@ class Parametres:
     T_source: float = 0.5      # eau brute avant le chauffage [°C]
     T_out_min: float = 0.5     # T minimale acceptée à la sortie [°C]
 
-    # ---------- Eau à ~280 K ----------
+    # ---------- Eau à ~275 K ----------
     rho: float = 1000.0        # [kg/m3]
-    mu: float = 0.001422       # [Pa.s]
-    cp: float = 4200.0         # [J/kg.K]
-    k_water: float = 0.575     # [W/m.K]
+    mu: float = 0.001652       # [Pa.s]
+    cp: float = 4211.0         # [J/kg.K]
+    k_water: float = 0.574     # [W/m.K]
 
     # ---------- Matériaux ----------
     k_HDPE: float = 0.39       # [W/m.K]
@@ -78,7 +78,7 @@ class Parametres:
 
     # ---------- Chauffage ----------
     eta_boiler: float = 0.80   # rendement de la chaudière
-    HHV_oil: float = 38.68e6   # pouvoir calorifique du mazout [J/L]
+    HHV_oil: float = 39.0e6    # pouvoir calorifique du mazout léger [J/L]
 
 
 P = Parametres()
@@ -97,12 +97,12 @@ CASES = [
 
 # Valeurs du rapport (tableau 2.1.7), pour comparer : R'_tot, T_in,req, puissance [kW]
 REPORT = {
-    "Enfouie, chaudière seule":          (2.049, 2.55, 94.4),
+    "Enfouie, chaudière seule":          (2.049, 2.54, 94.4),
     "Enfouie, traçage seul":             (2.049, 0.50, 95.1),
     "Hors sol, chaudière seule":         (1.796, 2.84, 108.2),
     "Hors sol, traçage seul":            (1.796, 0.50, 109.1),
     "Enfouie, cas idéal":                (2.804, 1.98, 68.5),
-    "Enfouie, 10 % d'isolant endommagé": (0.631, 7.58, 327.0),
+    "Enfouie, 10 % d'isolant endommagé": (0.631, 7.56, 326.8),
 }
 
 SHOW_PLOTS = True
