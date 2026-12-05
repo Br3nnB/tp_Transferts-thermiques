@@ -1,0 +1,391 @@
+%**************************************************************************************
+%   Mandat 2.2 : fenêtre d'intervention en cas de défaillance
+%   Inclus dans resultats.tex avec \input{"Mandat 2.2/resultats_22"}
+%   (juste après \section{Mandat 2.2 ...} et \label{sec:mandat22}).
+%
+%   Figures à téléverser dans le dossier pic/ d'Overleaf
+%   (elles sont générées dans le repo, dossier Mandat 2.2/resultats/) :
+%     - profil_T_debit_enfouie.png            (analytique.py)
+%     - scenario3_gel_vs_temps.png            (analytique.py)
+%     - sim_carte_glace_enfouie_scenario3.png (simulation.py)
+%     - sensibilite.png                       (sensibilite.py)
+%
+%   Tous les chiffres viennent des scripts du dossier Mandat 2.2 du repo.
+%**************************************************************************************
+
+On cherche le temps \emph{minimal} dont dispose l'équipe de maintenance avant le gel de la
+conduite. Les scénarios de défaillance étudiés sont présentés au tableau~\ref{tab:m22_scenarios}.
+Le temps est calculé à la main (méthode LCM et chaleur latente), puis validé par une
+simulation numérique de toute la conduite. Les scripts sont dans le dossier \texttt{Mandat 2.2}
+du dépôt.
+
+\begin{table}[H]
+\centering
+\caption{Scénarios de défaillance étudiés.}
+\label{tab:m22_scenarios}
+\begin{tabular}{@{}clc@{}}
+\toprule
+\textbf{N\textsuperscript{o}} & \textbf{Scénario} & \textbf{Sévérité} \\
+\midrule
+1 & Traçage thermique en panne, pompage maintenu       & Modérée \\
+2 & Chauffage de la station en panne, pompage maintenu & Modérée \\
+3 & Chauffage en panne et pompage arrêté               & Pire cas \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Les hypothèses suivantes sont choisies pour rester conservateur :
+\begin{itemize}
+  \item La panne survient par grand froid, $T_s = \SI{-35}{\celsius}$, et cette température
+        reste constante pendant toute la panne et sur toute la longueur de la conduite.
+  \item On suit l'eau à la sortie de la conduite, là où elle est la plus froide :
+        $T_0 = T_{out,min} = \SI{0,5}{\celsius}$.
+  \item Le sol est en régime permanent : sa capacité thermique, qui retarderait le
+        refroidissement, est négligée.
+  \item Pendant l'arrêt, la convection interne est négligée (l'eau est immobile), ce qui réduit
+        la résistance totale et accélère le gel.
+  \item La résistance de la couche de glace qui se forme sur la paroi est négligée.
+  \item Le rayonnement est négligé (il change $R'_{tot}$ de moins de \SI{0,5}{\percent} hors sol)
+        et les propriétés sont constantes.
+\end{itemize}
+
+
+% -------------------------------------------------------------------------------------
+\subsection{Scénarios 1 et 2 : chauffage perdu, pompage maintenu}
+\label{sec:m22_s1}\label{sec:m22_s2}
+% -------------------------------------------------------------------------------------
+
+Dans la configuration avec traçage du mandat~2.1, il n'y a pas de chaudière : l'eau quitte la
+station à $T_{source} = \SI{0,5}{\celsius}$. Si le traçage tombe en panne (scénario~1), on se
+retrouve donc dans la même situation que si la chaudière tombe en panne (scénario~2). Les deux
+scénarios sont traités ensemble.
+
+Tant que la pompe fonctionne, l'eau refroidit le long de la conduite selon le profil
+exponentiel du mandat~2.1 (section~\ref{sec:mandat21}). En posant $T(x_0) = \SI{0}{\celsius}$,
+on trouve la position où l'eau commence à geler :
+\begin{equation}
+x_0 = \dot m c_p R'_{tot} \ln\!\left(\frac{T_{source} - T_s}{0 - T_s}\right)
+    = (46\,181)(2{,}049)\ln\!\left(\frac{0{,}5 + 35}{35}\right) = \SI{1,34}{km}
+\label{eq:m22_x0}
+\end{equation}
+
+Au-delà de $x_0$, l'eau est à \SI{0}{\celsius} et toute la chaleur perdue,
+$q' = (0 - T_s)/R'_{tot} = \SI{17,1}{W/m}$, sert à former de la glace sur la paroi. C'est le
+même rythme que pendant la phase~2 du scénario~3 (section~\ref{sec:m22_p2}) : la circulation
+ne retarde donc pas vraiment le gel. Elle garde seulement le premier tronçon de la conduite
+($x < x_0$) hors gel. Comme $x_0$ est proportionnel au débit, la zone de gel remonte vers la
+station quand le débit diminue (tableau~\ref{tab:m22_x0} et figure~\ref{fig:m22_profil}).
+
+\begin{table}[H]
+\centering
+\caption{Position du début du gel selon le débit.}
+\label{tab:m22_x0}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Débit (\% du nominal) & 100 & 50 & 25 & 10 & 0 \\
+\midrule
+$x_0$, conduite enfouie (km)  & 1,34 & 0,67 & 0,34 & 0,13 & 0 (toute la conduite) \\
+$x_0$, conduite hors sol (km) & 1,18 & 0,59 & 0,29 & 0,12 & 0 (toute la conduite) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{pic/profil_T_debit_enfouie.png}
+  \caption{Température de l'eau le long de la conduite enfouie après la perte du chauffage,
+           pompe en marche, pour différents débits. Le point marque le début du gel $x_0$ ;
+           au-delà, l'eau reste à \SI{0}{\celsius} et gèle sur la paroi.}
+  \label{fig:m22_profil}
+\end{figure}
+
+Dans le scénario~2, l'eau déjà chauffée par la chaudière (de \SI{2,55}{\celsius} à
+\SI{0,5}{\celsius}) est poussée hors de la conduite en $L/V = \SI{2,1}{h}$. Cette chaleur
+retarde le gel en aval, si bien que le premier bouchon de glace se forme entre 1 et
+\SI{3,5}{km} de la station plutôt qu'à la sortie (section~\ref{sec:m22_validation}).
+
+Si une chaudière est disponible à la station, la perte du traçage se compense en chauffant
+l'eau à $T_{in,req} = \SI{2,55}{\celsius}$ (\SI{94,4}{kW}, mandat~2.1), sans intervention sur
+la conduite.
+
+
+% -------------------------------------------------------------------------------------
+\subsection{Scénario 3 : chauffage en panne, débit qui diminue jusqu'à 0}
+\label{sec:m22_s3}
+% -------------------------------------------------------------------------------------
+
+À débit nul, toute la conduite contient de l'eau stagnante. Le gel se déroule en deux phases :
+le refroidissement jusqu'à \SI{0}{\celsius}, puis la solidification.
+
+\subsubsection{Validité de la méthode LCM}
+
+On reprend les résistances du mandat~2.1, sans la convection interne puisque l'eau est
+immobile (ce qui est conservateur). Pour la conduite enfouie :
+\begin{equation}
+R'_{ext} = R'_{HDPE} + R'_{isolant} + R'_{sol} = 0{,}0694 + 1{,}6586 + 0{,}3197
+         = \SI{2,048}{m.K/W}
+\label{eq:m22_Rext}
+\end{equation}
+On convertit cette résistance en un coefficient équivalent sur la surface mouillée
+$A_s = \pi D_i L$ :
+\begin{equation}
+h_{eq} = \frac{1}{R'_{ext}\,\pi D_i} = \frac{1}{(2{,}048)\,\pi\,(0{,}1417)}
+       = \SI{1,10}{W/(m^2.K)}
+\label{eq:m22_heq}
+\end{equation}
+Le nombre de Biot et la longueur caractéristique sont donnés par \man{chap.~5, p.~15} :
+\begin{equation}
+Bi = \frac{h_{eq}L_c}{k_{eau}},\qquad L_c = \frac{V}{A_s} = \frac{D_i}{4} = \SI{0,0354}{m}
+\qquad\Rightarrow\qquad Bi = \frac{(1{,}10)(0{,}0354)}{0{,}575} = 0{,}068 \;\le\; 0{,}1
+\label{eq:m22_Bi}
+\end{equation}
+La température de l'eau peut donc être considérée comme uniforme dans la section transversale
+du tuyau et la méthode LCM est valide. Pour la conduite hors sol, $R'_{sol}$ est remplacé par
+$R'_{ext,air} = \SI{0,0665}{m.K/W}$, ce qui donne $h_{eq} = \SI{1,25}{W/(m^2.K)}$ et
+$Bi = 0{,}077$ : la méthode reste valide.
+
+\subsubsection{Phase 1 : refroidissement jusqu'à \SI{0}{\celsius}}
+
+La température de l'eau et le temps de refroidissement sont donnés par \man{chap.~5, p.~15} :
+\begin{equation}
+\frac{\theta}{\theta_i} = \frac{T - T_\infty}{T_i - T_\infty} = \exp\!\left(-\frac{hA_s}{\rho V c}\,t\right),
+\qquad
+t = \frac{\rho V c}{hA_s}\,\ln\!\left(\frac{\theta_i}{\theta}\right)
+\label{eq:m22_lcm}
+\end{equation}
+
+Pour un mètre de conduite, $\rho V c$ devient $C'$ (eau + paroi en HDPE) et $hA_s$ devient
+$h_{eq}\pi D_i = 1/R'_{ext}$. Pour le HDPE, on prend $\rho_t = \SI{950}{kg/m^3}$ et
+$c_t = \SI{1900}{J/(kg.K)}$ :
+\begin{equation}
+C' = \rho_e c_e\frac{\pi D_i^2}{4} + \rho_t c_t\frac{\pi(D_e^2 - D_i^2)}{4}
+   = 66\,234 + 11\,547 = \SI{77781}{J/(m.K)}
+\label{eq:m22_C}
+\end{equation}
+\begin{equation}
+t_1 = R'_{ext}\,C'\,\ln\!\left(\frac{T_0 - T_\infty}{0 - T_\infty}\right)
+    = (\SI{44,2}{h})\ln\!\left(\frac{0{,}5 + 35}{35}\right) = \SI{0,6}{h}
+\label{eq:m22_t1}
+\end{equation}
+Même si la constante de temps $R'_{ext}C' = \SI{44,2}{h}$ est grande, l'eau n'est qu'à
+\SI{0,5}{\celsius} au-dessus du point de congélation : elle atteint \SI{0}{\celsius} en moins
+d'une heure.
+
+\subsubsection{Phase 2 : solidification à \SI{0}{\celsius}}
+\label{sec:m22_p2}
+
+La température reste à \SI{0}{\celsius} pendant que l'eau gèle. Par la conservation de
+l'énergie \man{chap.~1, p.~2}, la chaleur latente à retirer par mètre,
+$Q'_{lat} = \rho\,\frac{\pi D_i^2}{4}\,h_{sf} = \SI{5,27e6}{J/m}$, sort au taux
+$q' = (0 - T_\infty)/R'_{ext} = \SI{17,1}{W/m}$ :
+\begin{equation}
+t_2 = \frac{Q'_{lat}}{q'} = \frac{\rho\,\frac{\pi D_i^2}{4}\,h_{sf}\;R'_{ext}}{0 - T_\infty}
+    = \SI{85,6}{h}
+\label{eq:m22_t2}
+\end{equation}
+\begin{equation}
+t_{50\%} = t_1 + \tfrac{1}{2}t_2 = \SI{43}{h},
+\qquad
+t_{complet} = t_1 + t_2 = \SI{86}{h} \approx \SI{3,6}{jours}
+\label{eq:m22_tgel}
+\end{equation}
+
+Le tableau~\ref{tab:m22_lcm} compare les deux configurations et la
+figure~\ref{fig:m22_gel_temps} montre l'évolution de la température et de la fraction gelée.
+
+\begin{table}[H]
+\centering
+\caption{Temps de gel de l'eau immobile (scénario~3, $T_s = \SI{-35}{\celsius}$).}
+\label{tab:m22_lcm}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Configuration & $R'_{ext}$ [\si{m.K/W}] & $h_{eq}$ [\si{W/(m^2.K)}] & $Bi$
+              & $t_1$ [h] & $t_2$ [h] & $t_{50\%}$ [h] & $t_{complet}$ [h] \\
+\midrule
+Enfouie  & 2,048 & 1,10 & 0,068 & 0,6 & 85,6 & 43 & 86 (3,6 j) \\
+Hors sol & 1,794 & 1,25 & 0,077 & 0,6 & 75,1 & 38 & 76 (3,2 j) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.8\textwidth]{pic/scenario3_gel_vs_temps.png}
+  \caption{Scénario~3 : température de l'eau (haut) et fraction de la section gelée (bas)
+           après la panne. Les points marquent $t_{50\%}$ et les carrés $t_{complet}$.}
+  \label{fig:m22_gel_temps}
+\end{figure}
+
+
+% -------------------------------------------------------------------------------------
+\subsection{Validation numérique}
+\label{sec:m22_validation}
+% -------------------------------------------------------------------------------------
+
+Le calcul précédent suit un seul mètre de conduite. Pour le valider et voir \emph{où} la
+conduite gèle, toute la conduite est simulée dans le temps (script \texttt{simulation.py}).
+Elle est divisée en $N = 212$ tronçons de $\Delta x = \SI{25}{m}$. Dans chaque tronçon, on suit
+l'énergie par mètre $H'$ (méthode enthalpique), qui inclut la chaleur sensible et la chaleur
+latente :
+\begin{equation}
+\frac{dH'_i}{dt} = \underbrace{\dot m c_p\,\frac{T_{i-1} - T_i}{\Delta x}}_{\text{eau qui arrive de l'amont}}
+\;-\; \underbrace{\frac{T_i - T_s}{R'_{ext}}}_{\text{pertes}}
+\label{eq:m22_enthalpie}
+\end{equation}
+La température et la fraction gelée $f$ se déduisent de $H'$ : l'eau est liquide si
+$H' > Q'_{lat}$, à \SI{0}{\celsius} avec $f = 1 - H'/Q'_{lat}$ si $0 \le H' \le Q'_{lat}$, et
+entièrement gelée si $H' < 0$. Dès qu'un tronçon est gelé à \SI{100}{\percent}, l'écoulement est
+bloqué. Le pas de temps, $\Delta t = \SI{18}{s}$, respecte la condition de stabilité
+$\Delta t \le \Delta x / V$, et la simulation couvre \SI{120}{h}.
+
+Pour l'eau immobile, la simulation redonne le calcul analytique à \SI{0,01}{\percent} près
+(tableau~\ref{tab:m22_simulation}). Elle montre aussi que garder la pompe en marche ou réduire
+le débit graduellement ne change presque pas le temps avant le gel complet : seul l'endroit
+du premier bouchon change (figure~\ref{fig:m22_carte}).
+
+\begin{table}[H]
+\centering
+\caption{Résultats de la simulation numérique, conduite enfouie.}
+\label{tab:m22_simulation}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+N\textsuperscript{o} & Scénario simulé & $t_{50\%}$ [h] & $t_{complet}$ [h] & Zone gelée en premier [km] \\
+\midrule
+--  & Calcul analytique (section~\ref{sec:m22_s3})          & 43,4 & 86,3 & toute la conduite \\
+1   & Traçage en panne, pompage maintenu                     & 43,4 & 86,3 & 1,35 à 5,30 \\
+2   & Chaudière en panne, pompage maintenu                   & 43,6 & 86,5 & 1,35 à 3,48 \\
+3   & Chauffage en panne, débit $\rightarrow 0$ en \SI{6}{h} & 43,6 & 86,5 & 1,05 à 2,98 \\
+3b  & Chauffage en panne, arrêt brusque de la pompe          & 43,4 & 86,3 & toute la conduite \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=0.85\textwidth]{pic/sim_carte_glace_enfouie_scenario3.png}
+  \caption{Fraction de la section gelée en fonction de la position et du temps, scénario~3
+           (débit qui diminue jusqu'à 0 en \SI{6}{h}), conduite enfouie.}
+  \label{fig:m22_carte}
+\end{figure}
+
+Le résultat ne dépend pas du nombre de tronçons choisi (tableau~\ref{tab:m22_convergence}) :
+en passant de 212 à 2120 tronçons, le temps avant le gel complet change de seulement
+\SI{0,1}{h}, et il tend vers la valeur analytique.
+
+\begin{table}[H]
+\centering
+\caption{Convergence du maillage (scénario~3, conduite enfouie).}
+\label{tab:m22_convergence}
+\begin{tabular}{@{}cccccc@{}}
+\toprule
+Tronçons $N$ & $\Delta x$ [m] & $\Delta t$ [s] & $t_{50\%}$ [h] & $t_{complet}$ [h] & Temps de calcul [s] \\
+\midrule
+53   & 100  & 60  & 43,83 & 86,65 & 0,1 \\
+106  & 50   & 36  & 43,71 & 86,53 & 0,2 \\
+212  & 25   & 18  & 43,64 & 86,45 & 0,4 \\
+424  & 12,5 & 9   & 43,59 & 86,40 & 0,8 \\
+1060 & 5    & 3,6 & 43,54 & 86,35 & 2,8 \\
+2120 & 2,5  & 1,8 & 43,51 & 86,33 & 7,0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+% -------------------------------------------------------------------------------------
+\subsection{Analyse de sensibilité}
+\label{sec:m22_sensibilite}
+% -------------------------------------------------------------------------------------
+
+Le calcul du scénario~3 est refait en variant un paramètre à la fois
+(script \texttt{sensibilite.py}). Les résultats sont présentés à la
+figure~\ref{fig:m22_sensibilite} et au tableau~\ref{tab:m22_sensibilite}.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\textwidth]{pic/sensibilite.png}
+  \caption{Sensibilité du temps avant le gel (scénario~3) à chaque paramètre. Trait plein :
+           gel complet ; tirets : \SI{50}{\percent} gelé. La ligne grise marque le cas de base.}
+  \label{fig:m22_sensibilite}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\caption{Temps avant le gel complet selon les principaux paramètres (scénario~3).}
+\label{tab:m22_sensibilite}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Paramètre modifié & Enfouie [h] & Hors sol [h] \\
+\midrule
+Cas de base                                              & 86   & 76 \\
+$T_s = \SI{-45}{\celsius}$                               & 67   & 59 \\
+$T_s = \SI{-20}{\celsius}$                               & 151  & 132 \\
+Isolant neuf, $k_{isolant} = \SI{0,018}{W/(m.K)}$         & 113  & 103 \\
+Isolant vieilli, $k_{isolant} = \SI{0,040}{W/(m.K)}$      & 60   & 49 \\
+Isolant de \SI{50}{mm} au lieu de \SI{25}{mm}            & 141  & 131 \\
+\SI{2}{\percent} de l'isolant endommagé                  & 48   & 38 \\
+\SI{10}{\percent} de l'isolant endommagé                 & 27   & 16 \\
+Recouvrement de sol de \SI{3}{m}                         & 91   & -- \\
+Vent de \SI{15}{m/s}                                     & --   & 74 \\
+Eau à $T_0 = \SI{3}{\celsius}$ au moment de la panne     & 89   & 78 \\
+Résistance de la couche de glace incluse                 & 88   & 77 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+L'état de l'isolant est de loin le paramètre le plus important : il fournit \SI{81}{\percent}
+de la résistance totale, et \SI{10}{\percent} d'isolant endommagé divise le temps disponible
+par plus de trois. Dans ce cas, $Bi$ dépasse 0,1 et la méthode LCM n'est plus valide pour la
+phase~1, mais cette phase dure moins d'une heure ; c'est la phase~2, qui ne dépend pas de la
+LCM, qui domine. À l'inverse, la température initiale de l'eau, le recouvrement de sol et
+la résistance de la glace changent peu le résultat : la chaleur sensible de l'eau est faible
+devant la chaleur latente ($\rho c_p \Delta T \approx \SI{8}{MJ/m^3}$ pour \SI{2}{K}, contre
+$\rho h_{sf} = \SI{334}{MJ/m^3}$). Enfin, $T_s = \SI{-35}{\celsius}$ maintenu pendant plusieurs
+jours est très conservateur : à \SI{-20}{\celsius}, le temps disponible est presque doublé.
+
+
+% -------------------------------------------------------------------------------------
+\subsection{Synthèse et fenêtre d'intervention}
+\label{sec:m22_synthese}
+% -------------------------------------------------------------------------------------
+
+Le tableau~\ref{tab:m22_synthese} résume le temps disponible dans le pire scénario. Comme les
+hypothèses sont déjà conservatrices, mais que le modèle comporte des incertitudes (état réel
+de l'isolant, météo, temps de déplacement de l'équipe), on recommande une fenêtre
+d'intervention égale à la moitié du temps avant le gel complet (facteur de sécurité de 2), ce
+qui correspond au moment où la moitié de la section est gelée.
+
+\begin{table}[H]
+\centering
+\caption{Fenêtre d'intervention après une panne du chauffage ($T_s = \SI{-35}{\celsius}$).}
+\label{tab:m22_synthese}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Isolant} & \textbf{Configuration} & \textbf{50~\% gelé [h]} & \textbf{Gel complet [h]}
+                 & \textbf{Fenêtre (FS = 2) [h]} \\
+\midrule
+Normal                    & Enfouie  & 43 & 86 & 43 \\
+Normal                    & Hors sol & 38 & 76 & 38 \\
+\SI{10}{\percent} endommagé & Enfouie  & 13 & 27 & 13 \\
+\SI{10}{\percent} endommagé & Hors sol & 8  & 16 & 8  \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+En conditions normales, l'équipe dispose donc d'environ \SI{43}{h} (conduite enfouie) ou
+\SI{38}{h} (conduite hors sol) pour rétablir le chauffage, et le gel complet survient après
+environ \SI{3,6}{jours} et \SI{3,2}{jours} respectivement. Si l'isolant est endommagé, cette
+fenêtre tombe à environ \SI{13}{h} et \SI{8}{h}.
+
+Trois constats ressortent :
+\begin{itemize}
+  \item \textbf{La détection doit porter sur le chauffage, pas sur la température de l'eau.}
+        L'eau atteint \SI{0}{\celsius} en moins d'une heure après la panne : une alarme basée
+        sur la température de l'eau ne donne presque aucun préavis. Il faut surveiller
+        directement l'état du traçage ou de la chaudière.
+  \item \textbf{Maintenir le pompage ne donne pas plus de temps}, mais il garde les
+        \SI{1,3}{km} les plus près de la station hors gel. Le premier bouchon se forme entre
+        1 et \SI{3,5}{km} de la station, ce qui indique où intervenir en priorité.
+  \item \textbf{L'état de l'isolant contrôle la fenêtre d'intervention.} L'inspection de
+        l'isolant et la détection des zones endommagées sont donc aussi importantes que la
+        redondance du chauffage.
+\end{itemize}

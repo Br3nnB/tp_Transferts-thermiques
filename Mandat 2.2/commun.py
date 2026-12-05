@@ -42,16 +42,25 @@ class Parametres:
 
     # ---------- Températures ----------
     T_air: float = -35.0       # air / surface du sol pendant la panne [°C]
-    T_source: float = 0.5      # eau brute à la station, sans chauffage [°C]
+    T_source: float = 0.0      # eau qui entre dans la conduite pendant la panne [°C]
+                               #   0 °C = pire cas retenu avec le professeur : l'eau qui entre
+                               #   n'apporte aucune chaleur, le gel commence dès l'entrée.
+    T_source_annexe: float = 0.5  # eau brute réelle (hypothèse du mandat 2.1), utilisée
+                                  #   seulement pour la comparaison de l'annexe (x0)
     T_out_min: float = 0.5     # T minimale visée à la sortie (mandat 2.1) [°C]
     T_freeze: float = 0.0      # point de congélation [°C]
-    T0: float = 0.5            # T de l'eau au moment de la panne (cas analytique) [°C]
+    T0: float = 0.0            # T de l'eau au moment de la panne [°C]
+                               #   0 °C = pire cas retenu avec le professeur : aucune
+                               #   chaleur sensible à retirer, le gel commence tout de suite.
+    T0_reel: float = 0.5       # T réelle de l'eau à la sortie (sert seulement à discuter
+                               #   du refroidissement préalable jusqu'à 0 °C) [°C]
 
     # ---------- Eau et glace ----------
-    rho: float = 1000.0        # masse volumique de l'eau [kg/m3]
-    cp: float = 4200.0         # chaleur massique de l'eau [J/kg.K]
-    mu: float = 0.001422       # viscosité de l'eau à ~280 K [Pa.s]
-    k_water: float = 0.575     # conductivité de l'eau [W/m.K]
+    # Propriétés de l'eau à T_m ≈ 0,5-1 °C -> ligne 275 K du tableau B.2 (AM, annexe B)
+    rho: float = 1000.0        # masse volumique de l'eau [kg/m3]  (1/v_f, v_f = 1,000e-3)
+    cp: float = 4211.0         # chaleur massique de l'eau à 275 K [J/kg.K]
+    mu: float = 0.001652       # viscosité de l'eau à 275 K [Pa.s]
+    k_water: float = 0.574     # conductivité de l'eau à 275 K [W/m.K]
     h_sf: float = 334000.0     # chaleur latente de fusion [J/kg]
     cp_ice: float = 2100.0     # chaleur massique de la glace [J/kg.K]
     k_ice: float = 2.2         # conductivité de la glace [W/m.K]
@@ -81,6 +90,20 @@ P = Parametres()
 
 # Les deux configurations étudiées.
 CONFIGS = ["enfouie", "hors sol"]
+
+# Les cas du mandat 2.1 repris au mandat 2.2.
+# Une fois le chauffage perdu, le mode de chauffage (traçage ou chaudière) ne
+# change plus rien : les configurations 1-2 du 2.1 donnent le même résultat
+# (enfouie), tout comme 3-4 (hors sol). On garde aussi le cas idéal
+# (buried_ideal.py) et l'isolant endommagé (buried_worst.py).
+#   nom affiché : (paramètres, configuration)
+CAS_21 = {
+    "Enfouie, cas idéal":          (replace(P, k_PUR=0.018, cover=3.0), "enfouie"),
+    "Enfouie, isolant intact":     (P, "enfouie"),
+    "Hors sol, isolant intact":    (P, "hors sol"),
+    "Enfouie, isolant endommagé":  (replace(P, damaged=0.10), "enfouie"),
+    "Hors sol, isolant endommagé": (replace(P, damaged=0.10), "hors sol"),
+}
 
 
 # =============================================================================
@@ -322,12 +345,95 @@ def fmt_h(t_s):
     return f"{h:.1f} h ({h/24:.2f} j)"
 
 
+# =============================================================================
+# 9. STYLE DES GRAPHIQUES (scientifique, uniforme pour tous les scripts)
+# =============================================================================
+
+# Palette Okabe-Ito : lisible par les daltoniens et à l'impression N&B
+PALETTE = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000"]
+CONFIG_COLORS = {"enfouie": "#0072B2", "hors sol": "#D55E00"}
+SAVE_PDF = True        # sauvegarde aussi une version vectorielle (idéal pour LaTeX)
+
+
+def style_scientifique():
+    """Applique un style sobre de type publication à tous les graphiques."""
+    import matplotlib as mpl
+    from cycler import cycler
+
+    mpl.rcParams.update({
+        # Police serif proche de LaTeX, math en STIX
+        "font.family": "serif",
+        "font.serif": ["STIXGeneral", "Times New Roman", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "font.size": 10,
+        "axes.titlesize": 14,
+        "axes.titleweight": "bold",
+        "figure.titlesize": 15,
+        "figure.titleweight": "bold",
+        "axes.labelsize": 10,
+        "legend.fontsize": 11,
+        "legend.title_fontsize": 11,
+        "xtick.labelsize": 9,
+        "ytick.labelsize": 9,
+        # Axes
+        "axes.linewidth": 0.8,
+        "axes.edgecolor": "black",
+        "axes.prop_cycle": cycler(color=PALETTE),
+        "axes.grid": True,
+        "axes.axisbelow": True,
+        "axes.titlepad": 8,
+        "grid.color": "0.85",
+        "grid.linestyle": "-",
+        "grid.linewidth": 0.5,
+        # Graduations vers l'intérieur sur les 4 côtés, avec mineures
+        "xtick.direction": "in",
+        "ytick.direction": "in",
+        "xtick.top": True,
+        "ytick.right": True,
+        "xtick.minor.visible": True,
+        "ytick.minor.visible": True,
+        "xtick.major.size": 4,
+        "ytick.major.size": 4,
+        "xtick.minor.size": 2,
+        "ytick.minor.size": 2,
+        "xtick.major.width": 0.8,
+        "ytick.major.width": 0.8,
+        # Courbes
+        "lines.linewidth": 1.5,
+        "lines.markersize": 5,
+        # Légende
+        "legend.frameon": True,
+        "legend.framealpha": 1.0,         # fond opaque : la grille ne traverse plus la légende
+        "legend.edgecolor": "black",
+        "legend.facecolor": "white",
+        "legend.borderpad": 0.6,
+        "legend.handlelength": 2.5,       # traits plus longs dans la légende
+        "legend.labelspacing": 0.5,
+        "legend.fancybox": False,
+        # Sortie
+        "figure.dpi": 110,
+        "savefig.dpi": 300,
+        "savefig.bbox": "tight",
+        "savefig.pad_inches": 0.05,
+        "pdf.fonttype": 42,
+    })
+
+
+def save_fig(fig, name):
+    """Sauvegarde une figure en PNG (300 dpi) et, si SAVE_PDF, en PDF vectoriel."""
+    folder = results_folder()
+    fig.savefig(folder / f"{name}.png")
+    if SAVE_PDF:
+        fig.savefig(folder / f"{name}.pdf")
+
+
 __all__ = [
-    "Parametres", "P", "CONFIGS", "replace",
+    "Parametres", "P", "CONFIGS", "CAS_21", "replace",
     "INCLUDE_INSIDE_CONVECTION", "INCLUDE_ICE_RESISTANCE", "SHOW_PLOTS",
     "D_ins", "A_water", "A_HDPE", "mdot", "depth_center",
     "h_inside", "h_wind", "resistances", "R_loss", "R_ice",
     "C_liquid", "C_solid", "Q_latent", "biot",
     "T_profile", "T_in_required", "x_freeze_start",
     "results_folder", "fmt_h",
+    "PALETTE", "CONFIG_COLORS", "style_scientifique", "save_fig",
 ]

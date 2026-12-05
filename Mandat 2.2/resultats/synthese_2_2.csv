@@ -1,21 +1,26 @@
-isolant;config;scenario;description;t_premiere_glace_h;t50_h;t_complet_h;zone_gel_km
-isolant normal;enfouie;3 (analytique);Pompe arrêtée, eau immobile (calcul du rapport);0,627677954310071;43,44508204092329;86,26248612753629;toute la conduite
-isolant normal;enfouie;1;Traçage en panne, pompage maintenu;0,7174201941217336;43,44876050649749;86,26479625845707;1.35 à 5.30
-isolant normal;enfouie;2;Chaudière en panne, pompage maintenu;0,9067394120149689;43,63807972439072;86,45411547635031;1.35 à 3.48
-isolant normal;enfouie;3;Chauffage en panne, débit -> 0 en 6 h;0,9067394120149689;43,63807972439072;86,45411547635031;1.05 à 2.98
-isolant normal;enfouie;3b;Chauffage en panne, arrêt brusque de la pompe;0,7166666666666667;43,45;86,26666666666667;0.00 à 5.30
-isolant normal;hors sol;3 (analytique);Pompe arrêtée, eau immobile (calcul du rapport);0,5500660024647948;38,073127215808654;75,59618842915248;toute la conduite
-isolant normal;hors sol;1;Traçage en panne, pompage maintenu;0,6277426698565169;38,07807321994729;75,59815295557767;1.20 à 5.30
-isolant normal;hors sol;2;Chaudière en panne, pompage maintenu;0,8120798030683513;38,257428268477724;75,78249008878953;1.20 à 3.05
-isolant normal;hors sol;3;Chauffage en panne, débit -> 0 en 6 h;0,8070977183869503;38,257428268477724;75,78249008878953;0.95 à 2.67
-isolant normal;hors sol;3b;Chauffage en panne, arrêt brusque de la pompe;0,6333333333333333;38,083333333333336;75,6;0.00 à 5.30
-10 % isolant endommagé;enfouie;3 (analytique);Pompe arrêtée, eau immobile (calcul du rapport);0,19294905381680524;13,355077098420017;26,517205143023173;toute la conduite
-10 % isolant endommagé;enfouie;1;Traçage en panne, pompage maintenu;0,22419381066304175;13,356969030835888;26,51963675909714;0.42 à 5.30
-10 % isolant endommagé;enfouie;2;Chaudière en panne, pompage maintenu;0,34874592769806495;13,481521147870911;26,644188876132162;0.42 à 1.05
-10 % isolant endommagé;enfouie;3;Chauffage en panne, débit -> 0 en 6 h;0,34874592769806495;13,481521147870911;26,644188876132162;0.38 à 1.00
-10 % isolant endommagé;enfouie;3b;Chauffage en panne, arrêt brusque de la pompe;0,23333333333333334;13,366666666666667;26,533333333333335;0.00 à 5.30
-10 % isolant endommagé;hors sol;3 (analytique);Pompe arrêtée, eau immobile (calcul du rapport);0,11533710197152909;7,983122273305458;15,850907444639585;toute la conduite
-10 % isolant endommagé;hors sol;1;Traçage en panne, pompage maintenu;0,13451628639782506;7,986281744285687;15,852993456217753;0.25 à 5.30
-10 % isolant endommagé;hors sol;2;Chaudière en panne, pompage maintenu;0,23914006470724455;8,090905522595108;15,962599319208575;0.25 à 0.62
-10 % isolant endommagé;hors sol;3;Chauffage en panne, débit -> 0 en 6 h;0,23914006470724455;8,090905522595108;15,957617234527172;0.23 à 0.60
-10 % isolant endommagé;hors sol;3b;Chauffage en panne, arrêt brusque de la pompe;0,13333333333333333;7,983333333333333;15,866666666666667;0.00 à 5.30
+cas;config;scenario;description;t_premiere_glace_h;t50_h;t_complet_h;zone_gel_km
+Enfouie, cas idéal;enfouie;analytique;Pompe arrêtée, eau immobile (calcul du rapport);0,0;58,59176633553176;117,18353267106814;toute la conduite
+Enfouie, cas idéal;enfouie;1;Traçage en panne, pompage maintenu;0,11723841672272665;58,59201116108755;117,183758271687;0.00 à 5.30
+Enfouie, cas idéal;enfouie;2;Chaudière en panne, pompage maintenu;0,12146322453255463;58,59597191840927;117,18771902900872;0.00 à 2.48
+Enfouie, cas idéal;enfouie;3;Chauffage en panne, débit -> 0 en 6 h;0,12146322453255463;58,59597191840927;117,18771902900872;0.00 à 2.23
+Enfouie, cas idéal;enfouie;3b;Chauffage en panne, arrêt brusque de la pompe;0,13333333333333333;58,6;117,2;0.00 à 5.30
+Enfouie, isolant intact;enfouie;analytique;Pompe arrêtée, eau immobile (calcul du rapport);0,0;42,817404086613216;85,63480817322622;toute la conduite
+Enfouie, isolant intact;enfouie;1;Traçage en panne, pompage maintenu;0,08581640863713098;42,817635001142314;85,6350059517965;0.00 à 5.30
+Enfouie, isolant intact;enfouie;2;Chaudière en panne, pompage maintenu;0,08977716595884473;42,82159575846402;85,63896670911822;0.00 à 1.80
+Enfouie, isolant intact;enfouie;3;Chauffage en panne, débit -> 0 en 6 h;0,08977716595884473;42,82159575846402;85,63896670911822;0.00 à 1.67
+Enfouie, isolant intact;enfouie;3b;Chauffage en panne, arrêt brusque de la pompe;0,1;42,833333333333336;85,65;0.00 à 5.30
+Hors sol, isolant intact;hors sol;analytique;Pompe arrêtée, eau immobile (calcul du rapport);0,0;37,52306121334386;75,04612242668767;toute la conduite
+Hors sol, isolant intact;hors sol;1;Traçage en panne, pompage maintenu;0,07525438911256103;37,52315866396349;75,04631732792699;0.00 à 5.30
+Hors sol, isolant intact;hors sol;2;Chaudière en panne, pompage maintenu;0,07921514643427476;37,52711942128521;75,0502780852487;0.00 à 1.57
+Hors sol, isolant intact;hors sol;3;Chauffage en panne, débit -> 0 en 6 h;0,07921514643427476;37,52711942128521;75,0502780852487;0.00 à 1.47
+Hors sol, isolant intact;hors sol;3b;Chauffage en panne, arrêt brusque de la pompe;0,08333333333333333;37,53333333333333;75,05;0.00 à 5.30
+Enfouie, isolant endommagé;enfouie;analytique;Pompe arrêtée, eau immobile (calcul du rapport);0,0;13,162128044603211;26,32425608920637;toute la conduite
+Enfouie, isolant endommagé;enfouie;1;Traçage en panne, pompage maintenu;0,02640504881142492;13,162388731519094;26,324513412550072;0.00 à 5.30
+Enfouie, isolant endommagé;enfouie;2;Chaudière en panne, pompage maintenu;0,03036580613313866;13,166349488840808;26,328474169871786;0.00 à 0.53
+Enfouie, isolant endommagé;enfouie;3;Chauffage en panne, débit -> 0 en 6 h;0,03036580613313866;13,166349488840808;26,328474169871786;0.00 à 0.52
+Enfouie, isolant endommagé;enfouie;3b;Chauffage en panne, arrêt brusque de la pompe;0,03333333333333333;13,166666666666666;26,333333333333332;0.00 à 5.30
+Hors sol, isolant endommagé;hors sol;analytique;Pompe arrêtée, eau immobile (calcul du rapport);0,0;7,867785171333929;15,735570342668057;toute la conduite
+Hors sol, isolant endommagé;hors sol;1;Traçage en panne, pompage maintenu;0,01584302928685495;7,8679123943402836;15,735824788680567;0.00 à 5.30
+Hors sol, isolant endommagé;hors sol;2;Chaudière en panne, pompage maintenu;0,01980378660856869;7,871873151661997;15,739785546002281;0.00 à 0.31
+Hors sol, isolant endommagé;hors sol;3;Chauffage en panne, débit -> 0 en 6 h;0,01980378660856869;7,871873151661997;15,739785546002281;0.00 à 0.31
+Hors sol, isolant endommagé;hors sol;3b;Chauffage en panne, arrêt brusque de la pompe;0,016666666666666666;7,883333333333334;15,75;0.00 à 5.30

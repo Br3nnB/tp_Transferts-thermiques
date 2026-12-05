@@ -6,15 +6,29 @@ le chauffage (traçage ou chaudière) tombe en panne ?
 Les paramètres sont les mêmes que dans `Mandat 2.1` : 25 mm de PUR,
 k = 0,025 W/m.K, 1 m de sol, T_air = -35 °C.
 
+**Choix retenus avec le professeur :**
+- l'eau est à **T0 = 0 °C** au moment de la panne (pire cas : aucune chaleur
+  sensible à retirer) ;
+- l'eau qui **entre** dans la conduite est aussi à **T_source = 0 °C** (pire cas) ;
+  la valeur réelle de 0,5 °C (`T_source_annexe`) sert seulement à l'annexe ;
+- **critère :** t_max = temps pour que toute la section soit gelée, **sans
+  facteur de sécurité** ;
+- on reprend **les cas du 2.1** (`CAS_21` dans `commun.py`). Une fois le chauffage
+  perdu, traçage ou chaudière ne change rien : il reste enfouie, hors sol, cas
+  idéal et isolant endommagé (enfoui et hors sol) ;
+- le refroidissement réel de 0,5 °C à 0 °C est seulement **discuté** (t1 = 0,7 %
+  de t_max) ;
+- le cas avec écoulement (eau brute à 0,5 °C, x0) passe **en annexe**.
+
 ## Fichiers
 
 | Fichier | Ce qu'il fait |
 |---|---|
-| `commun.py` | **Tous les paramètres** (classe `Parametres`) et les fonctions communes : résistances, capacités, Biot, profil T(x). C'est le seul fichier à modifier pour changer une hypothèse. |
-| `analytique.py` | Le calcul « à la main » du rapport (équations 2.1 à 2.9), pour la conduite enfouie et hors sol. |
+| `commun.py` | **Tous les paramètres** (classe `Parametres`), les cas du 2.1 (`CAS_21`) et les fonctions communes : résistances, capacités, Biot, profil T(x). C'est le seul fichier à modifier pour changer une hypothèse. |
+| `analytique.py` | Le calcul « à la main » du rapport : t_max pour les 5 cas, refroidissement préalable (t1) et x0 de l'annexe. Sort `m22_gel_vs_temps.png`. |
 | `simulation.py` | Simulation de toute la conduite dans le temps (volumes finis + méthode enthalpique). Elle valide le calcul analytique et montre **où** la conduite gèle selon le scénario. |
-| `sensibilite.py` | Fait varier un paramètre à la fois : T_air, k_PUR, isolant endommagé, épaisseur, sol, vent, T0. |
-| `synthese.py` | Roule tous les scénarios et sort le tableau final pour la section 2.2.3 (CSV, PNG et LaTeX). |
+| `sensibilite.py` | Fait varier un paramètre à la fois (T_air, k_PUR, isolant endommagé, épaisseur, sol, vent, T0), enfouie et hors sol. Sort `m22_sensibilite.png`. |
+| `synthese.py` | Roule tous les scénarios pour les cas du 2.1 et sort le tableau `tab:m22_tmax` (CSV, PNG et LaTeX). |
 
 Les figures et les tableaux sont écrits dans `Mandat 2.2/resultats/`.
 
@@ -40,36 +54,39 @@ Il faut `numpy`, `matplotlib` et `pandas`, comme pour le 2.1.
 | 3 | Chauffage en panne, débit qui diminue jusqu'à 0 (6 h) | `SCENARIOS["3"]` |
 | 3b | Chauffage en panne, arrêt brusque de la pompe (eau immobile = calcul analytique) | `SCENARIOS["3b"]` |
 
+Le tableau du rapport utilise le cas analytique (eau immobile) ; la simulation sert à le valider.
+
 ## Changer une hypothèse
 
-- **Une valeur** (T_air, isolant, débit, ...) : modifie-la dans `Parametres`, dans `commun.py`.
+- **Une valeur** (T_air, T0, isolant, débit, ...) : modifie-la dans `Parametres`, dans `commun.py`.
+- **Un cas** : ajoute une ligne dans `CAS_21`, dans `commun.py`.
 - **Un choix de modèle** : `INCLUDE_INSIDE_CONVECTION` et `INCLUDE_ICE_RESISTANCE`
   dans `commun.py`. Les deux sont à `False` par défaut, ce qui est conservateur.
 - **Un scénario** : ajoute une ligne dans `SCENARIOS`, dans `simulation.py`.
 - **Un paramètre à balayer** : ajoute une ligne dans `SWEEPS`, dans `sensibilite.py`.
-- **Le facteur de sécurité** de la fenêtre : `SAFETY_FACTOR`, dans `synthese.py`.
 - **Pas de fenêtres de graphiques** : `SHOW_PLOTS = False`, dans `commun.py`.
 
-## Résultats (cas de base, T_air = -35 °C)
+## Résultats (eau immobile à 0 °C, T_air = -35 °C)
 
-| Configuration | 50 % gelé | Gel complet |
+| Cas | t_max (gel complet) | t1 si T0 = 0,5 °C |
 |---|---|---|
-| Enfouie | 43 h | 86 h (3,6 j) |
-| Hors sol | 38 h | 76 h (3,2 j) |
-| Enfouie, 10 % d'isolant endommagé | 13 h | 27 h |
-| Hors sol, 10 % d'isolant endommagé | 8 h | 16 h |
+| Enfouie, cas idéal | 117 h | 0,9 h |
+| Enfouie, isolant intact | 86 h | 0,6 h |
+| Hors sol, isolant intact | 75 h | 0,6 h |
+| Enfouie, isolant endommagé (10 %) | 26 h | 0,2 h |
+| Hors sol, isolant endommagé (10 %) | **16 h (pire cas)** | 0,1 h |
 
-Garder la pompe en marche ne donne presque pas de temps de plus : l'eau
-arrive à 0 °C à environ 1,3 km de la station, puis gèle au même rythme que
-l'eau immobile.
+Garder la pompe en marche ne donne pas de temps de plus : avec une eau à 0 °C,
+elle n'apporte aucune chaleur sensible, et la perte par mètre est la même qu'en
+eau immobile.
 
 ## Hypothèses et limites
 
 - La panne arrive par grand froid et T_air = -35 °C reste constant pendant toute la panne.
-- On suit l'eau la plus froide (T0 = 0,5 °C, à la sortie).
+- L'eau est à 0 °C au moment de la panne (le refroidissement préalable est ignoré : conservateur).
 - Le sol est en régime permanent : on néglige son inertie, ce qui est conservateur.
 - La convection interne et la résistance de la glace sont négligées (conservateur).
   Avec la résistance de la glace, le gel complet arrive environ 1,5 h plus tard.
 - La glace reste collée à la paroi. Le changement de volume eau → glace est négligé.
-- Avec de l'isolant endommagé, Bi > 0,1 : la méthode LCM n'est plus valide pour
-  la phase 1. Cette phase dure moins d'une heure, donc l'effet sur le résultat est faible.
+- Avec de l'isolant endommagé, Bi > 0,1 : la méthode LCM n'est plus strictement valide.
+  Le résultat reste un bon ordre de grandeur, puisque la chaleur latente domine.

@@ -1,25 +1,26 @@
 """
-Mandat 2.2 - Calcul analytique de la fenêtre d'intervention
-===========================================================
+Mandat 2.2 - Calcul analytique du temps maximal d'intervention
+==============================================================
 
 C'est le calcul « à la main » de la section 2.2 du rapport, mis en code.
-Roule ce fichier et il affiche les mêmes chiffres que le rapport, dans le
-même ordre (équations 2.1 à 2.9), pour la conduite enfouie ET hors sol.
 
-Scénarios 1 et 2 : chauffage perdu (traçage ou chaudière), la pompe tourne
-    -> l'eau refroidit le long de la conduite, x0 = où elle atteint 0 °C
-    -> au-delà de x0 toute la chaleur perdue sert à former de la glace
+Critère : t_max = temps pour que TOUTE la section de la conduite soit gelée
+(la conduite est alors bloquée et ne peut plus être remise en service sans
+dégel). Aucun facteur de sécurité.
 
-Scénario 3 : chauffage perdu ET pompe arrêtée (pire cas)
-    Phase 1 : l'eau immobile refroidit de T0 à 0 °C        (méthode LCM)
-    Phase 2 : l'eau reste à 0 °C pendant qu'elle gèle       (chaleur latente)
+Cas principal : chauffage perdu ET eau immobile, avec l'eau à T0 = 0 °C
+    t_max = Q'_lat / q' = rho (pi Di^2/4) h_sf R' / (0 - T_air)
+    (plus de phase de refroidissement : l'eau est déjà à 0 °C)
 
-Hypothèses (voir commun.py pour les changer) :
-  - panne par grand froid, T_air = -35 °C, maintenue pendant toute la panne
-  - on suit l'eau à la sortie, la plus froide (T0 = 0.5 °C)
-  - sol en régime permanent (on néglige son inertie -> conservateur)
-  - convection interne et résistance de la glace négligées (conservateur)
+Discussion (section 2.2.1, paragraphe « Refroidissement préalable ») :
+    en réalité l'eau est à 0,5 °C (sortie) ou ~2,5 °C (près de la chaudière),
+    t1 = R' C' ln((T0 - T_air)/(0 - T_air)) ne vaut que 0,7 à 4 % de t_max.
 
+Annexe : chauffage perdu, pompe en marche (eau brute à 0,5 °C)
+    x0 = mdot cp R'_tot ln((T_source - T_air)/(0 - T_air)) = où l'eau atteint 0 °C
+    (T_source = 0,5 °C ici ; avec le pire cas T_source = 0 °C, x0 = 0)
+
+Les cas sont ceux du mandat 2.1 (commun.CAS_21).
 Les fonctions freezing_times() et freezing_curve() sont réutilisées par
 sensibilite.py et synthese.py.
 """
@@ -28,7 +29,9 @@ import numpy as np
 import matplotlib.pyplot as plt
 
 import commun as c
-from commun import P
+from commun import P, replace
+
+c.style_scientifique()
 
 
 # =============================================================================
@@ -104,8 +107,10 @@ def freezing_curve(p=P, config="enfouie", t=None, ice_resistance=None):
 # Affichage dans l'ordre du rapport
 # =============================================================================
 
-def print_scenarios_1_2(p=P, config="enfouie"):
-    print(f"\n--- Scénarios 1 et 2 : chauffage perdu, pompage maintenu ({config}) ---")
+def print_ecoulement(p=P, config="enfouie"):
+    """Annexe : chauffage perdu, pompe en marche, eau brute réelle (T_source_annexe = 0,5 °C)."""
+    p = replace(p, T_source=p.T_source_annexe)
+    print(f"\n--- Annexe : chauffage perdu, pompage maintenu ({config}) ---")
     R = c.resistances(p, config)
     mcp = c.mdot(p) * p.cp
     x0 = c.x_freeze_start(p, config)
@@ -114,13 +119,13 @@ def print_scenarios_1_2(p=P, config="enfouie"):
     transit = p.L / V
 
     print(f"mdot cp = {mcp:,.0f} W/K   R'_tot = {R['R_tot']:.4f} K.m/W")
-    print(f"(2.1) x0 = mdot cp R'_tot ln((T_source - T_air)/(0 - T_air)) = {x0/1000:.2f} km")
+    print(f"      x0 = mdot cp R'_tot ln((T_source - T_air)/(0 - T_air)) = {x0/1000:.2f} km")
     print(f"      perte à 0 °C, q' = (0 - T_air)/R'_tot = {q0:.1f} W/m (forme la glace après x0)")
     print(f"      temps de transit dans la conduite = {transit/3600:.1f} h")
     t2 = c.Q_latent(p) / q0
     print(f"      gel complet à la sortie ~ transit + Q'_lat/q' = {c.fmt_h(transit + t2)}")
 
-    print("\n      Tableau 2.4 - début du gel selon le débit")
+    print("\n      Tableau annexe - début du gel selon le débit")
     print("      débit [% nominal] :  " + "  ".join(f"{int(100*fr):>5d}" for fr in FLOW_FRACTIONS))
     print("      x0 [km]           :  " + "  ".join(f"{c.x_freeze_start(p, config, fr)/1000:5.2f}"
                                                 for fr in FLOW_FRACTIONS))
@@ -130,24 +135,43 @@ def print_scenarios_1_2(p=P, config="enfouie"):
     print(f"\n      Avec une chaudière de secours : T_in,req = {T_in:.2f} °C ({P_boiler/1000:.1f} kW)")
 
 
-def print_scenario_3(p=P, config="enfouie"):
-    print(f"\n--- Scénario 3 : chauffage en panne et pompage arrêté ({config}) ---")
+def print_eau_immobile(p=P, config="enfouie", nom=None):
+    """Section 2.2.1 : eau immobile à T0 = 0 °C, temps avant le gel complet."""
+    print(f"\n--- {nom or config} : eau immobile, T0 = {p.T0:.1f} °C ---")
     R = c.resistances(p, config)
     h_eq, Lc, Bi = c.biot(p, config)
     r = freezing_times(p, config)
     out = "R'_sol" if config == "enfouie" else "R'_air"
 
-    print(f"(2.2) R'_ext = R'_HDPE + R'_PUR + {out} = {R['R_HDPE']:.4f} + {R['R_PUR']:.4f} + "
+    print(f"R'_stag = R'_HDPE + R'_PUR + {out} = {R['R_HDPE']:.4f} + {R['R_PUR']:.4f} + "
           f"{R['R_out']:.4f} = {R['R_ext']:.3f} K.m/W")
-    print(f"(2.3) h_eq = 1/(R'_ext pi Di) = {h_eq:.3f} W/m2.K")
-    print(f"(2.4) Lc = Di/4 = {Lc:.4f} m   Bi = h_eq Lc / k_eau = {Bi:.3f}  "
-          f"-> LCM {'valide' if Bi <= 0.1 else 'NON valide'} (Bi <= 0.1)")
-    print(f"(2.6) C' = eau + HDPE = {p.rho*p.cp*c.A_water(p):,.0f} + "
-          f"{p.rho_HDPE*p.cp_HDPE*c.A_HDPE(p):,.0f} = {r['C']:,.0f} J/m.K")
-    print(f"(2.7) R'_ext C' = {r['tau']/3600:.1f} h   t1 = {r['t1']/3600:.2f} h (refroidissement à 0 °C)")
-    print(f"      Q'_lat = rho (pi Di^2/4) h_sf = {r['Q_lat']:.3e} J/m   q' = {r['q0']:.1f} W/m")
-    print(f"(2.8) t2 = Q'_lat / q' = {r['t2']/3600:.1f} h (solidification)")
-    print(f"(2.9) t_50% = {c.fmt_h(r['t50'])}   t_complet = {c.fmt_h(r['t_full'])}")
+    print(f"h_eq = 1/(R'_stag pi Di) = {h_eq:.3f} W/m2.K   Lc = Di/4 = {Lc:.4f} m")
+    print(f"Bi = h_eq Lc / k_eau = {Bi:.3f}  -> LCM {'valide' if Bi <= 0.1 else 'NON valide'} (Bi <= 0.1)")
+    print(f"Q'_lat = rho (pi Di^2/4) h_sf = {r['Q_lat']:.3e} J/m   q' = (0 - T_air)/R' = {r['q0']:.1f} W/m")
+    print(f"t_max = Q'_lat / q' = {c.fmt_h(r['t_full'])}   (50 % gelé : {r['t50']/3600:.1f} h)")
+
+
+def refroidissement_prealable(p=P, config="enfouie"):
+    """
+    Temps pour refroidir l'eau immobile de T0 réel jusqu'à 0 °C (méthode LCM),
+    pour T0 = T0_reel (sortie, 0,5 °C) et T0 = T_in,req (près de la chaudière).
+    Retourne {T0: (t1 [s], t1/t_max [-])}.
+    """
+    t_max = freezing_times(p, config)["t_full"]
+    out = {}
+    for T0 in (p.T0_reel, c.T_in_required(p, config)):
+        r1 = freezing_times(replace(p, T0=T0), config)
+        out[T0] = (r1["t1"], r1["t1"] / t_max)
+    return out
+
+
+def print_refroidissement(p=P, config="enfouie", nom=None):
+    print(f"\n--- {nom or config} : refroidissement préalable jusqu'à 0 °C ---")
+    print(f"C' = eau + HDPE = {p.rho*p.cp*c.A_water(p):,.0f} + "
+          f"{p.rho_HDPE*p.cp_HDPE*c.A_HDPE(p):,.0f} = {c.C_liquid(p):,.0f} J/m.K")
+    for T0, (t1, ratio) in refroidissement_prealable(p, config).items():
+        print(f"T0 = {T0:4.2f} °C : t1 = R' C' ln((T0 - T_air)/(0 - T_air)) = {t1/3600:.2f} h"
+              f"  = {100*ratio:.1f} % de t_max")
 
 
 # =============================================================================
@@ -158,54 +182,55 @@ FLOW_FRACTIONS = [1.0, 0.5, 0.25, 0.10, 0.0]
 
 
 def plot_profiles(p=P, config="enfouie"):
-    """Scénarios 1-2 : T(x) sans chauffage pour plusieurs débits."""
+    """Annexe : T(x) sans chauffage pour plusieurs débits (eau brute réelle à 0,5 °C)."""
+    p = replace(p, T_source=p.T_source_annexe)
     x = np.linspace(0, p.L, 500)
-    fig, ax = plt.subplots(figsize=(8, 4.5))
-    for fr in FLOW_FRACTIONS[:-1]:
+    fig, ax = plt.subplots(figsize=(6.5, 4.0))
+    styles = ["-", "--", "-.", (0, (3, 1, 1, 1))]
+    for fr, ls in zip(FLOW_FRACTIONS[:-1], styles):
         T = c.T_profile(p, config, x, p.T_source, fr)
         T = np.maximum(T, p.T_freeze)      # l'eau ne descend pas sous 0 °C : elle gèle
-        line, = ax.plot(x / 1000, T, label=f"{int(fr*100)} % du débit")
+        line, = ax.plot(x / 1000, T, ls=ls, label=f"{int(fr*100)} % du débit nominal")
         x0 = c.x_freeze_start(p, config, fr)
         if x0 < p.L:
-            ax.plot(x0 / 1000, p.T_freeze, "o", color=line.get_color())
-    ax.axhline(p.T_freeze, ls=":", color="k", label="Point de congélation")
+            ax.plot(x0 / 1000, p.T_freeze, "o", mfc="white", mew=1.3, color=line.get_color(),
+                    zorder=5)
+    ax.axhline(p.T_freeze, ls=":", lw=1, color="k")
+    ax.plot([], [], "o", mfc="white", mec="k", ls="none", label=r"Début du gel $x_0$")
+    ax.set_xlim(0, p.L / 1000)
     ax.set_ylim(p.T_freeze - 0.05, p.T_source + 0.05)
-    ax.set_xlabel("Distance depuis la station [km]")
-    ax.set_ylabel("Température de l'eau [°C]")
-    ax.set_title(f"Scénarios 1-2 : chauffage perdu, pompe en marche ({config})\n"
-                 "(point = début du gel x0 ; au-delà l'eau reste à 0 °C et gèle sur la paroi)")
-    ax.grid(alpha=0.3)
-    ax.legend()
+    ax.set_xlabel(r"Distance depuis la station $x$ [km]")
+    ax.set_ylabel(r"Température de l'eau $T$ [°C]")
+    ax.set_title(f"Annexe : chauffage perdu, pompe en marche (conduite {config})")
+    ax.legend(loc="best")
     fig.tight_layout()
-    fig.savefig(c.results_folder() / f"profil_T_debit_{config.replace(' ', '_')}.png", dpi=200)
+    c.save_fig(fig, f"profil_T_debit_{config.replace(' ', '_')}")
     return fig
 
 
-def plot_scenario_3(p=P):
-    """Scénario 3 : T(t) et fraction gelée pour les deux configurations."""
-    fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(8, 7), sharex=True)
-    for k, config in enumerate(c.CONFIGS):
+COULEURS_CAS = [c.PALETTE[2], c.CONFIG_COLORS["enfouie"], c.CONFIG_COLORS["hors sol"],
+                c.CONFIG_COLORS["enfouie"], c.CONFIG_COLORS["hors sol"]]
+TRAITS_CAS = ["-", "-", "-", "--", "--"]
+
+
+def plot_gel_vs_temps():
+    """Figure de la section 2.2.1 : fraction gelée en fonction du temps, cas du 2.1."""
+    fig, ax = plt.subplots(figsize=(6.5, 4.0))
+    t_fin = 0
+    for (nom, (p, config)), col, ls in zip(c.CAS_21.items(), COULEURS_CAS, TRAITS_CAS):
         r = freezing_times(p, config)
-        t, T, f = freezing_curve(p, config, np.linspace(0, 110 * 3600, 2000))
-        offset = (8, -14) if k == 0 else (-38, 6)      # pour ne pas superposer les étiquettes
-        line, = ax1.plot(t / 3600, T, label=config)
-        ax2.plot(t / 3600, 100 * f, color=line.get_color(), label=config)
-        for key, mk in (("t50", "o"), ("t_full", "s")):
-            ax2.plot(r[key] / 3600, 50 if key == "t50" else 100, mk, color=line.get_color())
-            ax2.annotate(f"{r[key]/3600:.0f} h", (r[key] / 3600, 50 if key == "t50" else 100),
-                         textcoords="offset points", xytext=offset, color=line.get_color())
-    ax1.axhline(p.T_freeze, ls=":", color="k")
-    ax1.set_ylabel("Température de l'eau [°C]")
-    ax1.set_ylim(-1, p.T0 + 0.2)
-    ax1.set_title("Scénario 3 : chauffage en panne et pompe arrêtée")
-    ax1.grid(alpha=0.3)
-    ax1.legend()
-    ax2.set_xlabel("Temps depuis la panne [h]")
-    ax2.set_ylabel("Section gelée [%]")
-    ax2.grid(alpha=0.3)
-    ax2.legend()
+        t_max = r["t_full"] / 3600
+        ax.plot(r["t_curve"] / 3600, 100 * r["f_curve"], color=col, ls=ls,
+                label=f"{nom} ({t_max:.0f} h)")
+        ax.plot([t_max], [100], "o", color=col, mfc="white", mew=1.3, zorder=5)
+        t_fin = max(t_fin, t_max)
+    ax.set_xlabel(r"Temps depuis la panne $t$ [h]")
+    ax.set_ylabel(r"Section gelée $f$ [%]")
+    ax.set_xlim(0, 1.07 * t_fin)
+    ax.set_ylim(0, 105)
+    ax.legend(loc="lower right")
     fig.tight_layout()
-    fig.savefig(c.results_folder() / "scenario3_gel_vs_temps.png", dpi=200)
+    c.save_fig(fig, "m22_gel_vs_temps")
     return fig
 
 
@@ -215,29 +240,34 @@ def plot_scenario_3(p=P):
 
 if __name__ == "__main__":
     print("=" * 72)
-    print("MANDAT 2.2 - FENÊTRE D'INTERVENTION (calcul analytique)")
+    print("MANDAT 2.2 - TEMPS MAXIMAL D'INTERVENTION (calcul analytique)")
     print("=" * 72)
-    print(f"T_air = {P.T_air} °C   T0 = {P.T0} °C   k_PUR = {P.k_PUR} W/m.K   "
-          f"isolant endommagé = {P.damaged*100:.0f} %")
+    print(f"T_air = {P.T_air} °C   T0 = {P.T0} °C   critère : section gelée à 100 %")
     print(f"Convection interne : {'oui' if c.INCLUDE_INSIDE_CONVECTION else 'non (conservateur)'}   "
           f"Résistance de la glace : {'oui' if c.INCLUDE_ICE_RESISTANCE else 'non (conservateur)'}")
 
+    for nom, (p, config) in c.CAS_21.items():
+        print("\n" + "#" * 72 + f"\n# {nom.upper()}\n" + "#" * 72)
+        print_eau_immobile(p, config, nom)
+        print_refroidissement(p, config, nom)
+
     for config in c.CONFIGS:
-        print("\n" + "#" * 72 + f"\n# CONDUITE {config.upper()}\n" + "#" * 72)
-        print_scenarios_1_2(P, config)
-        print_scenario_3(P, config)
+        print_ecoulement(P, config)
 
     print("\n" + "=" * 72)
-    print("RÉSUMÉ - temps disponible après la panne (pire cas, scénario 3)")
+    print("RÉSUMÉ - tableau tab:m22_tmax (eau immobile, T0 = 0 °C)")
     print("=" * 72)
-    print(f"{'Configuration':<12} {'1re glace':>12} {'50 % gelé':>20} {'100 % gelé':>20}")
-    for config in c.CONFIGS:
-        r = freezing_times(P, config)
-        print(f"{config:<12} {r['t_first_ice']/3600:>10.1f} h {c.fmt_h(r['t50']):>20} {c.fmt_h(r['t_full']):>20}")
+    print(f"{'Cas':<30}{'R_stag':>8}{'Bi':>7}{'q_':>7}{'t_max':>8}{'t1(0,5)':>9}{'t1(T_in)':>10}")
+    for nom, (p, config) in c.CAS_21.items():
+        r = freezing_times(p, config)
+        Bi = c.biot(p, config)[2]
+        t1 = [t / 3600 for t, _ in refroidissement_prealable(p, config).values()]
+        print(f"{nom:<30}{r['R']:>8.3f}{Bi:>7.3f}{r['q0']:>7.1f}{r['t_full']/3600:>7.1f}h"
+              f"{t1[0]:>8.2f}h{t1[1]:>9.2f}h")
 
     for config in c.CONFIGS:
         plot_profiles(P, config)
-    plot_scenario_3(P)
+    plot_gel_vs_temps()
     print(f"\nFigures sauvegardées dans : {c.results_folder()}")
     if c.SHOW_PLOTS:
         plt.show()
